@@ -85,7 +85,7 @@
 .njf-legend .mn { background: var(--mint, #4FD6A5); }
 
 /* waiting */
-.njf-bottom { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); width: min(440px, calc(100% - 32px)); z-index: 35; }
+.njf-bottom { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(440px, calc(100% - 32px)); z-index: 35; }
 .njf-wait { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .njf-wait .njf-cta { margin-top: 0; }
 .njf-seated { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

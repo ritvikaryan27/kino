@@ -32,7 +32,7 @@ export interface CinemaIntroProps {
 type Stage = 'pick' | 'walk' | 'ticket' | 'snacks' | 'seatmap' | 'toSeat' | 'seated' | 'fly'
 type Place = 'outside' | 'lobby' | 'hall' | 'player'
 const PLACE: Record<ZoneId, Place> = { street: 'outside', lobby: 'lobby', hall: 'hall' }
-const NEAR = 1.3
+const NEAR = 2.2
 
 export default function CinemaIntro(props: CinemaIntroProps) {
   const ok = useMemo(() => canRun3D(), [])
@@ -130,9 +130,9 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
     if (st === 'seated') return // stay seated; use "Change seat"
     if (st !== 'walk') setStage('walk')
     // snap taps near a hotspot onto it
-    if (dist(pt, LAYOUT.cashier) < 2.2) return walkTo(LAYOUT.cashier, LAYOUT.cashier.ry ?? null)
-    if (dist(pt, LAYOUT.snacks) < 2.2) return walkTo(LAYOUT.snacks, LAYOUT.snacks.ry ?? null)
-    if (dist(pt, LAYOUT.hallDoor) < 1.8) return walkTo(LAYOUT.hallEntry, LAYOUT.hallEntry.ry ?? null)
+    if (dist(pt, LAYOUT.cashier) < 3.2) return walkTo(LAYOUT.cashier, LAYOUT.cashier.ry ?? null)
+    if (dist(pt, LAYOUT.snacks) < 3.2) return walkTo(LAYOUT.snacks, LAYOUT.snacks.ry ?? null)
+    if (dist(pt, LAYOUT.hallDoor) < 2.2) return walkTo(LAYOUT.hallEntry, LAYOUT.hallEntry.ry ?? null)
     walkTo(pt)
   }, [walkTo])
 
@@ -291,6 +291,9 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
             <button className="njf-glass njf-chip njf-obj" onClick={objective.go}>
               <span className="njf-pulse" />{objective.text}{objective.go ? ' →' : ''}
             </button>
+          )}
+          {stage === 'walk' && zone === 'lobby' && hasTicket && !snack && (
+            <button className="njf-glass njf-chip njf-obj" onClick={() => walkTo(LAYOUT.snacks, LAYOUT.snacks.ry ?? null)}>Snack counter →</button>
           )}
         </div>
         <div className="njf-hud-r">

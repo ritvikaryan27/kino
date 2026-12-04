@@ -8,11 +8,7 @@ import type { Member, Reaction } from '../../../../shared/protocol'
 import type { LobbyPos } from '../../sync/useRoom'
 import type { CinemaWorldProps } from '../contract'
 import CinemaWorld from '../world/CinemaWorld'
-import * as WorldLayout from '../world/layout'
-const { LAYOUT } = WorldLayout
-/** the world lane may export floorY(x, z) for the tiered hall; flat floor otherwise */
-const floorY: (x: number, z: number) => number =
-  (WorldLayout as unknown as { floorY?: (x: number, z: number) => number }).floorY ?? (() => 0)
+import { LAYOUT, floorY } from '../world/layout'
 import { Emoji } from '../../emoji'
 import Character from './Character'
 import type { AnimState } from './Character'
@@ -196,8 +192,9 @@ function CameraRig({ me, mode }: { me: React.MutableRefObject<Me>; mode: CamMode
       tmpPos.set(m.x + fx * 4 + 0.4, 1.6, m.z + fz * 4)
       tmpLook.set(m.x + 1.5, 1.0, m.z)
     } else if (mode === 'seated') {
-      tmpPos.set(m.x * 0.6, 3.2 + floorY(m.x, m.z), m.z + 4.2)
-      tmpLook.set(S.x, S.y - 0.5, S.z)
+      // over your shoulder, a little above the row: you in the seat, the screen ahead
+      tmpPos.set(m.x * 0.8 + 0.6, 2.6 + floorY(m.x, m.z), m.z + 3.2)
+      tmpLook.set(m.x * 0.4, 1.6, m.z - 8)
     } else {
       const fy = floorY(m.x, m.z)
       // keep the camera inside the zone the character is in (walls are one-sided, the facade isn't):
@@ -206,8 +203,8 @@ function CameraRig({ me, mode }: { me: React.MutableRefObject<Me>; mode: CamMode
       const maxZ = zone ? Math.max(...zone.polygon.map((q) => q[1])) - 0.4 : Infinity
       const want = m.z + 7.6
       const cz = zone && zone.id !== 'street' ? Math.min(want, maxZ) : want
-      tmpPos.set(m.x, 7.2 + fy + (want - cz) * 0.9, cz)
-      tmpLook.set(m.x, 1 + fy, m.z - 0.6)
+      tmpPos.set(m.x, 7.2 + fy + (want - cz) * 0.35, cz)
+      tmpLook.set(m.x, 1 + fy, m.z - 0.6 - (want - cz) * 0.6)
     }
     const k = Math.min(1, d * (mode === 'follow' ? 4 : 2.2))
     camera.position.lerp(tmpPos, k)
