@@ -96,7 +96,7 @@ function MeAvatar({ me, look, color, snack, name, onArrive, onStep }: {
   return (
     <group ref={g}>
       <Character look={look} color={color} snack={snack} anim={anim} />
-      {tagOn && <Tag name={`${name} · you`} color={color} />}
+      {tagOn && name && <Tag name={`${name} · you`} color={color} />}
     </group>
   )
 }
@@ -189,8 +189,12 @@ function CameraRig({ me, mode }: { me: React.MutableRefObject<Me>; mode: CamMode
     if (mode === 'pick') {
       const fx = -Math.sin(m.ry)
       const fz = -Math.cos(m.ry)
-      tmpPos.set(m.x + fx * 4 + 0.4, 1.6, m.z + fz * 4)
-      tmpLook.set(m.x + 1.5, 1.0, m.z)
+      const phone = state.size.width < 641
+      const back = phone ? 6.5 : 4
+      tmpPos.set(m.x + fx * back + 0.4, 1.6, m.z + fz * back)
+      // desktop: picker on the right, you on the left · phone: bottom sheet, you up top
+      if (phone) tmpLook.set(m.x + 0.4, -0.8, m.z)
+      else tmpLook.set(m.x + 1.5, 1.0, m.z)
     } else if (mode === 'seated') {
       // over your shoulder, a little above the row: you in the seat, the screen ahead
       tmpPos.set(m.x * 0.8 + 0.6, 2.6 + floorY(m.x, m.z), m.z + 3.2)

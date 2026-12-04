@@ -116,7 +116,10 @@
   .njf-bottom .njf-sheet { border-radius: 20px 20px 0 0; }
   @keyframes njfUp { from { transform: translateY(24px); opacity: 0; } }
   .njf-avatars { grid-template-columns: repeat(4, 1fr); }
-  .njf-skip { bottom: auto; top: 60px; right: 16px; padding: 8px 12px; font-size: 13px; }
+  .njf-skip { bottom: auto; top: 14px; right: 16px; padding: 8px 12px; font-size: 13px; }
+  .njf-hud-r { margin-top: 44px; }
+  .njf-hud-l { max-width: 62%; }
+  .njf-obj { white-space: normal; text-align: left; font-size: 13px; }
   .njf-seat { width: 7.2vw; height: 7vw; font-size: 9px; border-radius: 5px; }
   .njf-seat.gap { margin-right: 6px; }
   .njf-snacks { grid-template-columns: repeat(2, 1fr); }

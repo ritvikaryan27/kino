@@ -167,6 +167,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
       m.x = LAYOUT.hallEntry.x; m.z = LAYOUT.hallEntry.z; m.ry = LAYOUT.hallEntry.ry ?? 0
       zoneRef.current = 'hall'
       setZone('hall')
+      setHasTicket(true)
       setHallOpen(true)
       send({ t: 'place', place: 'hall' })
       return
@@ -178,20 +179,24 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
     window.setTimeout(() => { if (stageRef.current === 'walk' && !me.current.path.length && zoneRef.current === 'street') walkTo({ x: LAYOUT.lobbyEntry.x * 0.3 + LAYOUT.spawn.x * 0.7, z: (LAYOUT.spawn.z + (LAYOUT.doors[0]?.at.z ?? LAYOUT.spawn.z)) / 2 }) }, 1200)
   }, [stage, state?.phase, send, sendPos, walkTo])
 
-  // the movie is starting → fly into the screen
+  // the movie is starting → fly into the screen (timers live outside the effect so re-renders can't cancel them)
   const phase = state?.phase
+  const enterRef = useRef(onEnterPlayer)
+  enterRef.current = onEnterPlayer
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
   useEffect(() => {
     if (flewRef.current || stage === 'pick') return
     if (phase !== 'countdown' && phase !== 'playing') return
     flewRef.current = true
     const late = !mySeat && zoneRef.current === 'hall' && stage === 'walk'
-    const t0 = window.setTimeout(() => {
-      setStage('fly')
-      window.setTimeout(() => setFlash(true), 1450)
-      window.setTimeout(() => { send({ t: 'place', place: 'player' }); onEnterPlayer() }, 2000)
-    }, late ? 900 : 0)
-    return () => window.clearTimeout(t0)
-  }, [phase, stage, mySeat, send, onEnterPlayer])
+    const lead = late ? 900 : 0
+    timers.current.push(
+      window.setTimeout(() => setStage('fly'), lead),
+      window.setTimeout(() => setFlash(true), lead + 1450),
+      window.setTimeout(() => { send({ t: 'place', place: 'player' }); enterRef.current() }, lead + 2000),
+    )
+  }, [phase, stage, mySeat, send])
 
   // someone grabbed my seat first (server refused) → back to the map
   useEffect(() => {
@@ -275,7 +280,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
         camera={{ fov: 50, near: 0.1, far: 200, position: [LAYOUT.spawn.x, 3, LAYOUT.spawn.z + 6] }}
       >
         <Scene
-          me={me} look={look} color={color} name={identity?.name ?? 'You'} snack={snack}
+          me={me} look={look} color={color} name={identity?.name ?? ''} snack={snack}
           others={stage === 'pick' ? [] : others} positions={room.positions} reactions={room.reactions}
           mode={camMode} world={world}
           walkEnabled={stage === 'walk' || stage === 'ticket' || stage === 'snacks'}
