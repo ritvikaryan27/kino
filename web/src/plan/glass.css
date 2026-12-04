@@ -115,6 +115,7 @@
 .lg-vote { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 12px; border-radius: 22px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); }
 .lg-vote.lead { border-color: rgba(255, 107, 90, 0.6); background: rgba(255, 107, 90, 0.10); }
 .lg-vote .lg-poster { border-radius: 12px; }
+.lg-vote .lg-poster-t { font-size: 10px; padding: 6px; word-break: break-word; }
 
 .lg-count { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .lg-count > div { text-align: center; padding: 14px 4px; border-radius: 22px; }

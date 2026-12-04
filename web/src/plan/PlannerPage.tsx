@@ -37,8 +37,9 @@ export default function PlannerPage() {
 
   const days = useMemo(() => nextDays(7), [])
   const [dayIdx, setDayIdx] = useState(() => {
-    const fri = days.findIndex((d) => d.getDay() === 5)
-    return fri >= 0 ? fri : 0
+    // the next Friday whose 9:30 PM is still ahead, else tomorrow
+    const fri = days.findIndex((d) => d.getDay() === 5 && d.getTime() + 21.5 * 3600_000 > Date.now())
+    return fri >= 0 ? fri : 1
   })
   const [time, setTime] = useState('21:30')
   const [title, setTitle] = useState('')

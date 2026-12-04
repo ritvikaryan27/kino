@@ -66,7 +66,7 @@ export function fmtWhen(ms: number, opts: { tz?: boolean } = {}): string {
   const day = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   const local = Intl.DateTimeFormat().resolvedOptions().timeZone
-  return `${day} · ${time}${opts.tz ? (local === TZ ? ' IST' : ` (${local.split('/').pop()?.replace('_', ' ')})`) : ''}`
+  return `${day} · ${time}${opts.tz ? (local === TZ || local === 'Asia/Calcutta' ? ' IST' : ` (${local.split('/').pop()?.replace('_', ' ')})`) : ''}`
 }
 
 export function fmtDur(sec: number): string {
