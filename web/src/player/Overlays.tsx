@@ -46,7 +46,7 @@ export function Floaters({ items }: { items: Floater[] }) {
         {emoji.map((f) => (
           <div key={f.id} className="nj-float" style={{ left: `${f.x}%` }}>
             <span className="nj-float-ic"><Emoji id={njEmojiFor(f.r.kind)} size={52} animate /></span>
-            <span className="nj-chip">{f.r.name}</span>
+            <span className="nj-pchip">{f.r.name}</span>
           </div>
         ))}
       </div>
@@ -54,7 +54,7 @@ export function Floaters({ items }: { items: Floater[] }) {
         <figure key={f.id} className="nj-gifcard nj-glass" aria-label={`${f.r.name} sent a GIF: ${f.r.gif!.title}`} style={{ ['--tilt' as string]: `${f.tilt}deg`, ['--slot' as string]: k }}>
           <span aria-hidden="true" className="nj-spec" />
           <div className="nj-gifcard-media"><GifView gif={f.r.gif!} width={260} /></div>
-          <figcaption className="nj-chip">{f.r.name}</figcaption>
+          <figcaption className="nj-pchip">{f.r.name}</figcaption>
         </figure>
       ))}
       {pops.map((f) => <PopcornThrow key={f.id} seed={f.id} name={f.r.name} x={f.x} />)}
@@ -84,7 +84,7 @@ function PopcornThrow({ seed, name, x }: { seed: number; name: string; x: number
         </span>
       ))}
       <span className="nj-pop-burst" />
-      <span className="nj-chip nj-pop-who">{name} threw popcorn</span>
+      <span className="nj-pchip nj-pop-who">{name} threw popcorn</span>
     </div>
   )
 }

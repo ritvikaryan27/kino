@@ -191,8 +191,10 @@ export function useMockRoom(opts: MockOptions): RoomConn {
       setState((s) => ({ ...s, break: { by: f.id, name: f.name, until: now + min * 60_000 }, playback: { ...s.playback, paused: true, pos: targetPos(s.playback, now), at: now } }))
       pushEvent({ kind: 'break', by: f.id, name: f.name, detail: String(min) })
     }
-    return () => { delete w.njMockBreak }
-  }, [serverNow, pushEvent])
+    const r = window as unknown as { njMockReact?: (kind: string, gif?: GifRef) => void }
+    r.njMockReact = (kind, gif) => setReactions((x) => [...x, { by: FRIENDS[0].id, name: FRIENDS[0].name, kind, gif, pos: posNow(), at: serverNow() }])
+    return () => { delete w.njMockBreak; delete r.njMockReact }
+  }, [serverNow, pushEvent, posNow])
 
   return useMemo(() => ({
     connected: true, error: null, you: YOU, state, chat: [], reactions, events, send, serverNow, clockOffsetMs: offset, positions: new Map(), rttMs: 38,

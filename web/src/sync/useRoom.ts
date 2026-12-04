@@ -51,6 +51,10 @@ export function roomErrorText(error: string | null): string | null {
 function readMemberId(code: string): string | undefined {
   try { return localStorage.getItem(`nj_member_${code}`) ?? undefined } catch { return undefined }
 }
+/** the audio language this browser picked for the room (written by the player, see player/lang.ts) */
+function readLang(code: string): string | undefined {
+  try { return localStorage.getItem(`nj_lang_${code}`) ?? undefined } catch { return undefined }
+}
 function saveMemberId(code: string, id: string) {
   try { localStorage.setItem(`nj_member_${code}`, id) } catch { /* private mode: rejoin as new */ }
 }
@@ -68,13 +72,16 @@ interface Snap {
 }
 const EMPTY: Snap = { connected: false, error: null, you: null, state: null, chat: [], reactions: [], events: [], clockOffsetMs: 0, rttMs: 0 }
 
-export function useRoom(code: string, identity: { name: string; color: string } | null): RoomConn {
+export function useRoom(code: string, identity: { name: string; color: string; avatar?: string } | null): RoomConn {
   const [snap, setSnap] = useState<Snap>(EMPTY)
   const wsRef = useRef<WebSocket | null>(null)
   const offsetRef = useRef(0)
   const positionsRef = useRef(new Map<string, LobbyPos>())
   const name = identity?.name ?? null
   const color = identity?.color ?? null
+  // v2 extras ride along on hello; kept in a ref so changing them never reconnects the socket
+  const avatarRef = useRef<string | undefined>(identity?.avatar)
+  avatarRef.current = identity?.avatar
 
   useEffect(() => {
     if (!code || name === null || color === null) return
@@ -184,7 +191,8 @@ export function useRoom(code: string, identity: { name: string; color: string } 
       sock.onopen = () => {
         if (ws !== sock) return
         backoff = BACKOFF_MIN_MS
-        raw(sock, { t: 'hello', name, color, memberId: readMemberId(code) })
+        const lang = readLang(code)
+        raw(sock, { t: 'hello', name, color, memberId: readMemberId(code), ...(avatarRef.current ? { avatar: avatarRef.current } : {}), ...(lang ? { lang } : {}) })
         patch({ connected: true })
         startBurst(sock)
         resyncT = setInterval(() => startBurst(sock), RESYNC_MS)

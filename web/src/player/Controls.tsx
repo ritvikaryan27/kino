@@ -126,11 +126,11 @@ export default function Controls(p: ControlsProps) {
       </div>
       <span className="nj-time nj-time-end">{fmtTime(p.dur, long)}</span>
 
-      <button className="nj-pill" type="button" data-status={p.statusText ? 'note' : p.status} aria-pressed={p.statsOpen} aria-label={(p.statusText ?? pillLabel(p.status, p.driftMs)) + '. Show stats'} onClick={p.onStats}>
-        <span aria-hidden="true" className="nj-pill-dot" />
-        {p.statusText ? <span className="nj-pill-txt">{p.statusText}</span> : (
+      <button className="nj-syncpill" type="button" data-status={p.statusText ? 'note' : p.status} aria-pressed={p.statsOpen} aria-label={(p.statusText ?? pillLabel(p.status, p.driftMs)) + '. Show stats'} onClick={p.onStats}>
+        <span aria-hidden="true" className="nj-syncpill-dot" />
+        {p.statusText ? <span className="nj-syncpill-txt">{p.statusText}</span> : (
           <>
-            {p.status === 'sync' && <>In sync <span className="nj-pill-ms">±{Math.abs(Math.round(p.driftMs))} ms</span></>}
+            {p.status === 'sync' && <>In sync <span className="nj-syncpill-ms">±{Math.abs(Math.round(p.driftMs))} ms</span></>}
             {p.status === 'syncing' && <>Syncing…</>}
             {p.status === 'offline' && <>Reconnecting…</>}
           </>

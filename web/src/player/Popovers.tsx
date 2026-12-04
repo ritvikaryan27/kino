@@ -1,5 +1,5 @@
 // Glass popovers anchored above the control capsule: reactions tray, "Your audio", break menu.
-import { Component, useEffect, useMemo, useState } from 'react'
+import { Component, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { GifRef } from '../../../shared/protocol'
 import { EMOJI, Emoji } from '../emoji'
@@ -35,17 +35,7 @@ class GifBoundary extends Component<{ children: ReactNode }, { failed: boolean }
 const NoGifs = () => <p className="nj-tray-empty">GIFs aren’t set up yet.</p>
 
 function GifTab({ roomCode, onPick }: { roomCode: string; onPick: (g: GifRef) => void }) {
-  // probe the GIF proxy once: if search isn't configured, say so instead of an empty box
-  const [ok, setOk] = useState<boolean | null>(null)
-  useEffect(() => {
-    let live = true
-    fetch(`/api/gifs?q=&room=${encodeURIComponent(roomCode)}`)
-      .then((r) => { if (live) setOk(r.ok) })
-      .catch(() => { if (live) setOk(false) })
-    return () => { live = false }
-  }, [roomCode])
-  if (ok === false) return <NoGifs />
-  if (ok === null) return <p className="nj-tray-empty">Loading GIFs…</p>
+  // the picker says "GIFs aren't set up yet" itself when the GIPHY proxy has no key; the boundary covers crashes
   return <GifBoundary><div className="nj-tray-gifs"><GifPicker roomCode={roomCode} onPick={onPick} /></div></GifBoundary>
 }
 
@@ -81,7 +71,7 @@ export function ReactionTray({ tab, onTab, roomCode, onEmoji, onGif, onClose }: 
 
       {tab === 'emoji' && (
         <div role="tabpanel" aria-label="Emoji" className="nj-tray-body">
-          <label className="nj-search">
+          <label className="nj-tsearch">
             <SearchIcon />
             <span className="nj-sr">Search emoji</span>
             <input type="search" placeholder="Search emoji" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
