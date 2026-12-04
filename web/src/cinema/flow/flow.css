@@ -96,7 +96,7 @@
 .njf-change { background: rgba(13,11,20,.5); }
 
 /* name tags + emoji bubbles (drei <Html>) */
-.njf-tag-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translateY(-50%); }
+.njf-tag-wrap { transition: opacity .3s; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translateY(-50%); }
 .njf-tag { white-space: nowrap; font: 600 12px/1 var(--font-body, system-ui); color: #fff; padding: 5px 9px; border-radius: 999px; background: rgba(13,11,20,.6); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 6px; }
 .njf-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .njf-bubble { padding: 4px; border-radius: 14px; background: rgba(255,255,255,.9); animation: njfBubble 3.5s ease forwards; }

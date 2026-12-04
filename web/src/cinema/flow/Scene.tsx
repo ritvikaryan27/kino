@@ -101,10 +101,10 @@ function MeAvatar({ me, look, color, snack, name, onArrive, onStep }: {
   )
 }
 
-function Tag({ name, color, bubble }: { name: string; color: string; bubble?: string | null }) {
+function Tag({ name, color, bubble, wrapRef }: { name: string; color: string; bubble?: string | null; wrapRef?: React.RefObject<HTMLDivElement | null> }) {
   return (
     <Html position={[0, 2.05, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-      <div className="njf-tag-wrap">
+      <div className="njf-tag-wrap" ref={wrapRef}>
         {bubble && <div className="njf-bubble" key={bubble}><Emoji id={bubble.split('#')[0]} size={30} animate /></div>}
         <div className="njf-tag" style={{ ['--c' as string]: color }}>
           <i />{name}
@@ -114,8 +114,9 @@ function Tag({ name, color, bubble }: { name: string; color: string; bubble?: st
   )
 }
 
-function Remote({ m, positions, bubble }: { m: Member; positions: Map<string, LobbyPos>; bubble: string | null }) {
+function Remote({ m, positions, bubble, me }: { m: Member; positions: Map<string, LobbyPos>; bubble: string | null; me: React.MutableRefObject<Me> }) {
   const g = useRef<Group>(null)
+  const wrap = useRef<HTMLDivElement>(null)
   const anim = useRef<AnimState>({ moving: false, sit: 0 })
   const cur = useRef<{ x: number; z: number; ry: number } | null>(null)
   const look = useMemo(() => lookFor(m.avatar), [m.avatar])
@@ -140,11 +141,17 @@ function Remote({ m, positions, bubble }: { m: Member; positions: Map<string, Lo
     anim.current.sit += ((seated ? 1 : 0) - anim.current.sit) * Math.min(1, d * 3)
     g.current.position.set(c.x, floorY(c.x, c.z), c.z)
     g.current.rotation.y = c.ry
+    // name tags don't show through walls: only for people in the same area as you
+    if (wrap.current) {
+      const rz = zoneAt(LAYOUT, c)
+      const same = !rz || rz === zoneAt(LAYOUT, me.current)
+      wrap.current.style.opacity = same ? '1' : '0'
+    }
   })
   return (
     <group ref={g} visible={false}>
       <Character look={look} color={m.color} snack={m.snack ?? null} anim={anim} />
-      <Tag name={m.name} color={m.color} bubble={bubble} />
+      <Tag name={m.name} color={m.color} bubble={bubble} wrapRef={wrap} />
     </group>
   )
 }
@@ -273,7 +280,7 @@ export default function Scene(p: {
         <MeAvatar me={p.me} look={p.look} color={p.color} snack={p.snack} name={p.name} onArrive={p.onArrive} onStep={p.onStep} />
       )}
       {p.others.map((m) => (
-        <Remote key={m.id} m={m} positions={p.positions} bubble={recent(bubbles[m.id])} />
+        <Remote key={m.id} m={m} me={p.me} positions={p.positions} bubble={recent(bubbles[m.id])} />
       ))}
       <CameraRig me={p.me} mode={p.mode} />
     </>
