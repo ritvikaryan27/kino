@@ -1,10 +1,11 @@
 // /api/prep* — "Make it playable" queue.
-// Host (cookie):  GET /api/prep · POST /api/prep {fileId,title,detail?} · POST /api/prep/:id/cancel
-// Helper (x-prep-key): GET /api/prep/next?host=… · POST /api/prep/:id {pct,etaSec,state,detail,audioId,error}
+// Host (cookie):  GET /api/prep · POST /api/prep {fileId,title,detail?,langs?: 'all'|['hin',…]} · POST /api/prep/:id/cancel
+// Helper (x-prep-key): GET /api/prep/next?host=… (job carries langs) · POST /api/prep/:id {pct,etaSec,state,detail,audioId,audioTracks,error}
 import { err, json, type Env } from './env';
 import { isHost } from './auth';
 import { safeEq } from './sign';
 import type { PrepDO } from './prep';
+import { parseLangs } from './prep-langs';
 
 const stub = (env: Env) => env.PREP.get(env.PREP.idFromName('queue')) as unknown as DurableObjectStub<PrepDO>;
 
@@ -45,12 +46,14 @@ export async function handlePrep(req: Request, env: Env): Promise<Response> {
   if (parts.length === 0) {
     if (m === 'GET') return json(await q.list());
     if (m === 'POST') {
-      const body = (await req.json().catch(() => null)) as { fileId?: unknown; title?: unknown; detail?: unknown } | null;
+      const body = (await req.json().catch(() => null)) as { fileId?: unknown; title?: unknown; detail?: unknown; langs?: unknown } | null;
       const fileId = typeof body?.fileId === 'string' ? body.fileId.trim() : '';
       const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 200) : '';
       if (!ID.test(fileId) || !title) return err(400, 'fileId and title required');
       const detail = typeof body?.detail === 'string' ? body.detail.slice(0, 120) : undefined;
-      return json(await q.enqueue(fileId, title, detail));
+      const langs = parseLangs(body?.langs);
+      if (!langs) return err(400, "langs must be 'all' or language codes like ['hin']");
+      return json(await q.enqueue(fileId, title, detail, langs));
     }
     return err(405, 'method');
   }

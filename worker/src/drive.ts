@@ -1,5 +1,5 @@
 // Library, title details, and the byte/subtitle proxies in front of the host's shared drive. Owned by lane A.
-import type { LibraryItem } from '../../shared/protocol';
+import type { AudioTrack, LibraryItem } from '../../shared/protocol';
 import { err, json, type Env } from './env';
 import { verifyMediaUrl } from './sign';
 import { FOLDER_MIME, driveFetch, findFolder, getFile, listChildren, listReady, type DriveFile } from './google';
@@ -19,7 +19,10 @@ export interface Playable {
   season?: number;
   episode?: number;
   status: Status;
+  /** the English sidecar (or the first language) */
   audioId?: string;
+  /** every prepared audio language, English first, then Hindi, then A–Z */
+  audioTracks?: AudioTrack[];
   subs: Sub[];
 }
 
@@ -46,22 +49,71 @@ const byName = (a: DriveFile, b: DriveFile) => a.name.localeCompare(b.name, 'en'
 /** Plays in Chrome as it is? MP4/WebM usually do; MKV needs the English AAC sidecar. */
 const playsAsIs = (name: string) => ['mp4', 'm4v', 'webm'].includes(extOf(name));
 
+// ---------- audio sidecars: `<fileId>.<lang3>.m4a` (v2), legacy `<fileId>.en.m4a` ----------
+const CANON: Record<string, string> = {
+  en: 'eng', hi: 'hin', ta: 'tam', te: 'tel', kn: 'kan', ml: 'mal', bn: 'ben', pa: 'pan', mr: 'mar', gu: 'guj', ur: 'urd',
+  fr: 'fre', fra: 'fre', es: 'spa', de: 'ger', deu: 'ger', it: 'ita', ja: 'jpn', ko: 'kor', zh: 'chi', zho: 'chi',
+  ru: 'rus', pt: 'por', ar: 'ara', nl: 'dut', nld: 'dut', cs: 'cze', ces: 'cze', pl: 'pol', tr: 'tur', th: 'tha',
+  id: 'ind', vi: 'vie', sv: 'swe', da: 'dan', fi: 'fin', no: 'nor', nb: 'nor', nob: 'nor', el: 'gre', ell: 'gre',
+  he: 'heb', hu: 'hun', ro: 'rum', ron: 'rum', uk: 'ukr', ms: 'may', msa: 'may', fa: 'per', fas: 'per',
+};
+const AUDIO_NAMES: Record<string, string> = {
+  eng: 'English', hin: 'Hindi', tam: 'Tamil', tel: 'Telugu', kan: 'Kannada', mal: 'Malayalam', ben: 'Bengali', pan: 'Punjabi',
+  mar: 'Marathi', guj: 'Gujarati', urd: 'Urdu', fre: 'French', spa: 'Spanish', ger: 'German', ita: 'Italian', jpn: 'Japanese',
+  kor: 'Korean', chi: 'Chinese', rus: 'Russian', por: 'Portuguese', ara: 'Arabic', dut: 'Dutch', tur: 'Turkish', tha: 'Thai',
+  pol: 'Polish', ind: 'Indonesian', und: 'Original',
+};
+
+/** 'en' / 'ENG' / 'fra' → 'eng' / 'eng' / 'fre'; unknown or missing → 'und'. Same table as tools/prep.mjs. */
+export function normLang(s: string): string {
+  const t = String(s || '').trim().toLowerCase().split(/[-_]/)[0];
+  if (!/^[a-z]{2,3}$/.test(t) || ['und', 'unk', 'mis', 'mul', 'zxx', 'qaa'].includes(t)) return 'und';
+  return CANON[t] || t;
+}
+/** 'hin' → 'Hindi'; unknown codes upper-cased ('swa' → 'SWA'). */
+export const audioLabel = (lang: string): string => AUDIO_NAMES[lang] || lang.toUpperCase();
+
+/** `<fileId>.hin.m4a` → {fileId, lang:'hin'}; legacy `<fileId>.en.m4a` → lang 'eng', legacy true; test files / others → null. */
+export function parseSidecar(name: string): { fileId: string; lang: string; legacy: boolean } | null {
+  const m = /^([\w-]+)\.([A-Za-z]{2,3})\.m4a$/i.exec(name);
+  if (!m) return null;
+  return { fileId: m[1], lang: normLang(m[2]), legacy: m[2].length === 2 };
+}
+
+const langRank = (l: string) => (l === 'eng' ? 0 : l === 'hin' ? 1 : 2);
+/** English first, Hindi second, then by code. */
+export function sortTracks(tracks: AudioTrack[]): AudioTrack[] {
+  return [...tracks].sort((a, b) => langRank(a.lang) - langRank(b.lang) || a.lang.localeCompare(b.lang));
+}
+
+/** Audio sidecars per video file id, from the "Nightjar Ready" listing. A v2 `.eng.m4a` beats a legacy `.en.m4a`. */
+export function sidecars(ready: DriveFile[]): Map<string, AudioTrack[]> {
+  const by = new Map<string, Map<string, { id: string; legacy: boolean }>>();
+  for (const f of ready) {
+    const p = parseSidecar(f.name);
+    if (!p) continue;
+    const m = by.get(p.fileId) || new Map();
+    const cur = m.get(p.lang);
+    if (!cur || (cur.legacy && !p.legacy)) m.set(p.lang, { id: f.id, legacy: p.legacy });
+    by.set(p.fileId, m);
+  }
+  const out = new Map<string, AudioTrack[]>();
+  for (const [fileId, m] of by) out.set(fileId, sortTracks([...m].map(([lang, v]) => ({ lang, label: audioLabel(lang), id: v.id }))));
+  return out;
+}
+
 /** Shape Drive listings into the library. Pure, so it can be tested without Drive. */
 export function buildLibrary(input: LibraryInput): Library {
-  // "Nightjar Ready": <fileId>.en.m4a (audio sidecar), <fileId>.<lang>.srt|.vtt (subtitles)
-  const audio = new Map<string, string>();
+  // "Nightjar Ready": <fileId>.<lang>.m4a (audio sidecars), <fileId>.<lang>.srt|.vtt (subtitles)
+  const audio = sidecars(input.ready);
   const readySubs = new Map<string, Sub[]>();
   for (const f of input.ready) {
-    const m = /^(.+)\.([A-Za-z-]{2,8})\.(m4a|srt|vtt)$/i.exec(f.name);
+    const m = /^(.+)\.([A-Za-z-]{2,8})\.(srt|vtt)$/i.exec(f.name);
     if (!m) continue;
-    const [, fileId, lang, ext] = m;
-    if (ext.toLowerCase() === 'm4a') {
-      if (lang.toLowerCase() === 'en') audio.set(fileId, f.id);
-    } else {
-      const list = readySubs.get(fileId) || [];
-      list.push({ id: f.id, label: langLabel(lang) });
-      readySubs.set(fileId, list);
-    }
+    const [, fileId, lang] = m;
+    const list = readySubs.get(fileId) || [];
+    list.push({ id: f.id, label: langLabel(lang) });
+    readySubs.set(fileId, list);
   }
 
   const files = new Map<string, Playable>();
@@ -85,8 +137,10 @@ export function buildLibrary(input: LibraryInput): Library {
   };
 
   const playable = (v: DriveFile, title: string, p: { year?: number; season?: number; episode?: number }, subs: Sub[]): Playable => {
-    const audioId = audio.get(v.id);
+    const tracks = audio.get(v.id) || [];
+    const audioId = (tracks.find((t) => t.lang === 'eng') || tracks[0])?.id;
     const rec: Playable = { file: v, title, status: audioId || playsAsIs(v.name) ? 'ready' : 'prep', subs };
+    if (tracks.length) rec.audioTracks = tracks;
     if (p.year !== undefined) rec.year = p.year;
     if (p.season !== undefined) rec.season = p.season;
     if (p.episode !== undefined) rec.episode = p.episode;
@@ -210,6 +264,7 @@ function movieItem(rec: Playable, when?: string): LibraryItem {
   if (rec.year !== undefined) item.year = rec.year;
   if (rec.season !== undefined) item.season = rec.season;
   if (rec.audioId) item.audioId = rec.audioId;
+  if (rec.audioTracks?.length) item.audioTracks = rec.audioTracks;
   if (rec.subs.length) item.subs = rec.subs;
   const quality = qualityOf(f.name);
   if (quality) item.quality = quality;
