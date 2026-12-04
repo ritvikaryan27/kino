@@ -25,6 +25,8 @@ import type { TrayTab } from './Popovers'
 import { njEmojiFor } from './icons'
 import { langShort, pickAudio, readLangPref, saveLangPref } from './lang'
 import './player.css'
+import { SoundToggle, playReaction } from '../sound'
+import { usePlayerSound } from '../sound/player'
 
 export interface SyncPlayerProps {
   room: RoomConn
@@ -527,7 +529,9 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
       const gifs = next.filter((x) => x.r.kind === 'gif')
       return gifs.length > 2 ? next.filter((x) => x.r.kind !== 'gif' || gifs.slice(-2).includes(x)) : next
     })
+    const filmOn = !(roomRef.current.state?.playback.paused ?? true)
     for (const x of add) {
+      playReaction(x.r.kind === 'gif' ? 'gif' : x.r.kind === POPCORN ? POPCORN : njEmojiFor(x.r.kind), { quiet: filmOn })
       const ms = x.r.kind === 'gif' ? GIF_MS : x.r.kind === POPCORN ? POPCORN_MS : FLOAT_MS
       const t = setTimeout(() => { floatTs.current.delete(t); setFloaters((f) => f.filter((y) => y.id !== x.id)) }, ms)
       floatTs.current.add(t)
@@ -585,6 +589,7 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
     brkTotal.current = { by: brk.by, until: brk.until, total }
   } else if (!brk && brkTotal.current.by) brkTotal.current = { by: '', until: 0, total: 0 }
   const onlineCount = state?.members.filter((m) => m.online).length ?? 0
+  usePlayerSound({ you: room.you, events: room.events, countdown: mediaError ? null : countdown, playing: roomPlaying, breakActive: !!brk, pop, unreadChat })
   const sendGif = (g: GifRef) => { room.send({ t: 'react', kind: 'gif', gif: g }); setPop(null) }
 
   return (
@@ -628,6 +633,7 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
 
         <Floaters items={floaters} />
         {state && <RoomPill code={state.code} title={media?.title ?? 'Nightjar'} />}
+        {state && <SoundToggle className="nj-sfx-player" />}
         {toast && !waiting && !brk && state ? <Toast key={toast.id} ev={toast.ev} members={state.members} long={long} />
           : reactToast && !waiting && !brk && state ? <ReactToast key={reactToast.id} r={reactToast.r} members={state.members} /> : null}
         {brk && state && !mediaError && (

@@ -12,6 +12,8 @@ import { dist, planPath, seatPath, zoneAt } from './flow/nav'
 import type { P } from './flow/nav'
 import { Picker, SeatMap, SnackIcon, SnackPanel, TicketPanel, WaitBar } from './flow/ui'
 import './flow/flow.css'
+import { SoundToggle, sfx } from '../sound'
+import { useCinemaSound } from '../sound/cinema'
 
 export interface CinemaIntroProps {
   code: string
@@ -224,6 +226,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
   }, [room.error, mySeat, say])
 
   const pickSeat = (id: string) => {
+    sfx.play('tap', { volume: 0.5 })
     seatSentAt.current = performance.now()
     const seat = LAYOUT.seats[id]
     if (!seat) return
@@ -239,6 +242,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
 
   const members = state?.members ?? []
   const others = members.filter((m) => m.id !== you && m.online && m.place !== 'player')
+  useCinemaSound({ me, stage, lobbyOpen, hallOpen, scan, positions: room.positions, others: others.map((m) => m.id) })
   const seatTaken = useMemo(() => {
     const o: Record<string, string> = {}
     for (const m of members) if (m.seat && m.id !== you && m.online) o[m.seat] = m.color
@@ -306,6 +310,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
           {hasTicket && <div className="njf-glass njf-chip njf-pocket"><i className="njf-tix" />Ticket in pocket</div>}
           {snack && <div className="njf-glass njf-chip"><SnackIcon id={snack} size={18} /> {snack}</div>}
           {mySeat && <div className="njf-glass njf-chip">Seat <b>{mySeat}</b></div>}
+          {stage !== 'pick' && <SoundToggle />}
         </div>
       </div>
       {stage !== 'fly' && <button className="njf-glass njf-skip" onClick={onSkip}>Skip to the movie →</button>}
@@ -331,7 +336,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
         <SnackPanel
           current={snack}
           onClose={() => setStage('walk')}
-          onPick={(s) => { setSnack(s); send({ t: 'snack', snack: s }); setStage('walk') }}
+          onPick={(s) => { if (s) { sfx.play('pop', { volume: 0.45 }); sfx.play('crinkle', { volume: 0.3, delay: 0.08 }) } else sfx.play('tap', { volume: 0.4 }); setSnack(s); send({ t: 'snack', snack: s }); setStage('walk') }}
         />
       )}
       {stage === 'seatmap' && (
@@ -342,7 +347,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
           <WaitBar
             isHost={isHost} hostName={host?.name ?? 'the host'} seated={seated} total={members.filter((m) => m.online).length}
             starting={starting}
-            onStart={() => { setStarting(true); send({ t: 'start' }); window.setTimeout(() => setStarting(false), 4000) }}
+            onStart={() => { sfx.play('start', { volume: 0.5 }); setStarting(true); send({ t: 'start' }); window.setTimeout(() => setStarting(false), 4000) }}
           />
           {stage === 'seated' && <button className="njf-ghost njf-change" onClick={() => setStage('seatmap')}>Change seat</button>}
         </div>

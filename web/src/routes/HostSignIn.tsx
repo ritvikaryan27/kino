@@ -4,6 +4,7 @@ import { ApiError, api, post } from '../api'
 import { IconArrowLeft, IconBackspace, IconCloud, IconLock, Logo } from '../ui/icons'
 import '../ui/ui.css'
 import './routes.css'
+import { sfx } from '../sound'
 
 const LEN = 6
 
@@ -27,12 +28,13 @@ export default function HostSignIn() {
     setError('')
     try {
       await post('/api/auth', { pin: p, remember })
+      sfx.play('confirm', { volume: 0.45 })
       nav('/host/library', { replace: true })
     } catch (e) {
       const st = e instanceof ApiError ? e.status : 0
       setPin('')
       if (st === 429) setError('Too many tries. Wait a few minutes, then try again.')
-      else if (st === 401) { setError("That PIN isn't right."); setShake((n) => n + 1) }
+      else if (st === 401) { setError("That PIN isn't right."); setShake((n) => n + 1); sfx.play('buzz', { volume: 0.35 }) }
       else setError("Couldn't reach Nightjar. Check your connection and try again.")
     } finally {
       busyRef.current = false
@@ -42,6 +44,7 @@ export default function HostSignIn() {
 
   const press = useCallback((d: string) => {
     setError('')
+    sfx.play('key', { volume: 0.4 })
     setPin((p) => {
       if (p.length >= LEN) return p
       const n = p + d

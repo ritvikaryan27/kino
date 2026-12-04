@@ -10,6 +10,7 @@ import { createRoom } from '../ui/rooms'
 import { IconAlert, IconArrowLeft, IconCaptions, IconCheck, IconChevron, IconFile, IconFilm, IconPlay, IconWave } from '../ui/icons'
 import '../ui/ui.css'
 import './routes.css'
+import { sfx } from '../sound'
 
 interface FileInfo { name: string; size: number; mimeType?: string; durationSec?: number; width?: number; height?: number }
 interface Detail { item: LibraryItem; file: FileInfo }
@@ -99,6 +100,7 @@ export default function TitleDetail() {
         subsId: sub?.id,
         subsLabel: sub?.label,
       })
+      sfx.play('confirm', { volume: 0.45 })
       nav(`/r/${code}`)
     } catch (e) {
       setActionErr(e instanceof ApiError && e.status === 401 ? 'Your host session ended. Sign in again.' : "Couldn't open a room. Try again in a moment.")

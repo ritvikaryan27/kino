@@ -1,0 +1,15 @@
+Nightjar sound effects
+
+Clips in this folder are trimmed, mono, loudness-matched mp3 edits of sounds from these packs
+by Kenney (www.kenney.nl), all released under Creative Commons Zero (CC0 1.0, public domain):
+
+  - Interface Sounds  (kenney.nl/assets/interface-sounds)  CC0
+  - UI Audio          (kenney.nl/assets/ui-audio)          CC0
+  - Impact Sounds     (kenney.nl/assets/impact-sounds)     CC0
+  - Casino Audio      (kenney.nl/assets/casino-audio)      CC0
+  - Digital Audio     (kenney.nl/assets/digital-audio)     CC0
+
+Attribution is not required by CC0, but thank you, Kenney.
+
+Ambience (night street, lobby murmur, popcorn machine, projector) and the whoosh, door, hush,
+printer, clap and popcorn-pop effects are synthesized live with the Web Audio API (no files).

@@ -4,6 +4,7 @@ import type { Member, SnackId } from '../../../../shared/protocol'
 import { AVATARS, SEAT_ROWS, SEATS_PER_ROW } from '../contract'
 import type { Identity } from '../contract'
 import { COLORS, LOOKS, SNACKS, initials } from './looks'
+import { sfx } from '../../sound'
 
 /** tiny flat SVG portrait of a look (for picker cards) */
 export function Portrait({ avatar, size = 56 }: { avatar: string; size?: number }) {
@@ -79,7 +80,7 @@ export function TicketPanel({ code, title, onPrinted, onClose }: { code: string;
   const [printing, setPrinting] = useState(false)
   useEffect(() => {
     let i = 0
-    const t = setInterval(() => { i++; setTyped(code.slice(0, i)); if (i >= code.length) clearInterval(t) }, 140)
+    const t = setInterval(() => { i++; setTyped(code.slice(0, i)); sfx.play('tick', { volume: 0.35 }); if (i >= code.length) clearInterval(t) }, 140)
     return () => clearInterval(t)
   }, [code])
   const done = typed.length >= code.length
@@ -92,7 +93,7 @@ export function TicketPanel({ code, title, onPrinted, onClose }: { code: string;
         <span>Party code</span>
         <div className="njf-code" aria-live="polite">{typed}<b className="njf-caret" /></div>
       </label>
-      <button className="njf-cta" disabled={!done || printing} onClick={() => { setPrinting(true); setTimeout(onPrinted, 1300) }}>
+      <button className="njf-cta" disabled={!done || printing} onClick={() => { setPrinting(true); sfx.play('printer', { volume: 0.4 }); sfx.play('fwip', { volume: 0.5, delay: 0.75 }); setTimeout(onPrinted, 1300) }}>
         {printing ? 'Printing…' : 'Print ticket'}
       </button>
       {printing && (

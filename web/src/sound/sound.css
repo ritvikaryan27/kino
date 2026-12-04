@@ -1,0 +1,29 @@
+/* <SoundToggle/>: a round glass speaker button + a small volume slider under it */
+.nj-sfx { position: relative; display: inline-flex; pointer-events: auto; }
+.nj-sfx-btn {
+  width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; cursor: pointer; padding: 0;
+  background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05));
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
+  transition: transform 0.15s ease, background 0.2s ease;
+  -webkit-touch-callout: none; user-select: none;
+}
+.nj-sfx-btn:hover { background: linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08)); }
+.nj-sfx-btn:active { transform: scale(0.94); }
+.nj-sfx-btn:focus-visible { outline: 2px solid var(--coral, #FF6B5A); outline-offset: 2px; }
+.nj-sfx-btn[aria-pressed='false'] { color: rgba(255,255,255,0.6); }
+.nj-sfx-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; padding: 10px 12px; border-radius: 14px;
+  background: rgba(24, 18, 36, 0.72); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+.nj-sfx-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+.nj-sfx-pop input { width: 120px; accent-color: var(--coral, #FF6B5A); display: block; }
+.nj-sfx.left .nj-sfx-pop { right: auto; left: 0; }
+
+/* in the glass player: top-right, opposite the room pill; hides with the rest of the chrome in theatre mode */
+.nj-sfx-player { position: absolute; right: 24px; top: 26px; z-index: 6; transition: opacity 0.35s ease, transform 0.35s ease; }
+.nj-player[data-theatre='true'] .nj-sfx-player { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+@container (max-width: 700px) { .nj-sfx-player { right: 8px; top: 8px; } .nj-sfx-player .nj-sfx-btn { width: 36px; height: 36px; } }
