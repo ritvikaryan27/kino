@@ -9,6 +9,7 @@ import CinemaIntro from '../cinema/CinemaIntro'
 import type { Identity } from '../cinema/contract'
 import SyncPlayer from '../player/SyncPlayer'
 import FaceBubbles from '../live/FaceBubbles'
+import { PlayerRoomContext } from '../sync/playerContext'
 import ChatPanel from '../chat/ChatPanel'
 import AfterCredits from '../wrapped/AfterCredits'
 import { ErrorPage } from '../ui/ErrorCard'
@@ -221,7 +222,11 @@ function RoomPlayer({ room, code, identity, isHost }: { room: RoomConn; code: st
 
   useEffect(() => { if (!confirmEnd) return; const t = setTimeout(() => setConfirmEnd(false), 5000); return () => clearTimeout(t) }, [confirmEnd])
 
-  const faces = room.you ? <FaceBubbles roomCode={code} identity={room.you} name={name} color={color} compact={narrow} /> : null
+  const faces = room.you ? (
+    <PlayerRoomContext.Provider value={{ state: room.state, you: room.you }}>
+      <FaceBubbles roomCode={code} identity={room.you} name={name} color={color} compact={narrow} />
+    </PlayerRoomContext.Provider>
+  ) : null
 
   return (
     <div className="nj-page tint-night tint-dim nj-watch g-enter">
