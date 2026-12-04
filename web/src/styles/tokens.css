@@ -1,0 +1,31 @@
+/* Velvet theme — Nightjar design tokens (from the approved mockups) */
+:root {
+  --ink: #0D0B14;
+  --surface-1: #1A1626;
+  --surface-2: #241E33;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #F3EFF8;
+  --muted: #B3ABC4;
+  --muted-2: #9C94AD;
+  --coral: #FF6B5A;
+  --coral-ink: #1A0B08;
+  --coral-text: #FF8A7D;
+  --amber: #FFB547;
+  --mint: #4FD6A5;
+  --danger: #FF6B5A;
+  --radius: 14px;
+  --radius-pill: 999px;
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Figtree', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --topbar-h: 64px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--ink); color: var(--text); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: var(--coral-text); }
+a:hover { color: #FFB3AA; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; }
