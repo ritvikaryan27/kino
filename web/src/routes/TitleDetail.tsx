@@ -26,7 +26,7 @@ export default function TitleDetail() {
   const [ep, setEp] = useState<Detail | null>(null)
   const [epLoading, setEpLoading] = useState(false)
   const [subsIdx, setSubsIdx] = useState(0) // index into subs, -1 = off
-  const [busy, setBusy] = useState<'' | 'room' | 'prep'>('')
+  const [busy, setBusy] = useState<'' | 'room' | 'prep' | 'prepAll'>('')
   const [actionErr, setActionErr] = useState('')
 
   const load = useCallback(() => {
@@ -80,6 +80,7 @@ export default function TitleDetail() {
   const facts = parseFileName(tFile?.name || item?.name || '', tItem?.quality || item?.quality, tFile?.width, tFile?.height)
   const size = tFile?.size || (isShow ? chosenEp?.size : item?.size) || 0
   const duration = tFile?.durationSec || (meta?.runtimeMin ? meta.runtimeMin * 60 : undefined)
+  const tracks = tItem?.audioTracks?.length ? tItem.audioTracks : (!isShow && item?.audioTracks) || []
   const epLabel = chosenEp ? ` S${pad(chosenEp.season ?? season)}E${pad(chosenEp.episode)}` : ''
 
   const startRoom = async (withAudio: boolean) => {
@@ -87,12 +88,14 @@ export default function TitleDetail() {
     setBusy('room'); setActionErr('')
     try {
       const sub = subsIdx >= 0 ? subs[subsIdx] : undefined
+      const def = tracks.find((t) => t.lang === 'eng' || t.lang === 'en') || tracks[0]
       const code = await createRoom({
         fileId: isShow ? epId : item.id,
         title: item.title + (isShow ? epLabel : ''),
         year: item.year,
         durationSec: duration ? Math.round(duration) : undefined,
-        audioId: withAudio ? (tItem?.audioId || item.audioId) : undefined,
+        audioId: withAudio ? (def?.id || tItem?.audioId || item.audioId) : undefined,
+        audioTracks: withAudio && tracks.length ? tracks : undefined,
         subsId: sub?.id,
         subsLabel: sub?.label,
       })
@@ -113,9 +116,20 @@ export default function TitleDetail() {
     } finally { setBusy('') }
   }
 
+  const prepAll = async () => {
+    if (!item) return
+    setBusy('prepAll'); setActionErr('')
+    try {
+      await post<unknown>('/api/prep', { fileId: isShow ? epId : item.id, title: item.title + (isShow ? epLabel : '') + (item.year && !isShow ? ` (${item.year})` : ''), langs: 'all' })
+      nav('/host/prep')
+    } catch {
+      setActionErr("Couldn't queue the other languages. Try again in a moment.")
+    } finally { setBusy('') }
+  }
+
   if (error) {
     return (
-      <div className="nj-page">
+      <div className="nj-page tint-emerald">
         <TopBar />
         <main className="nj-center">
           {error === 'missing' ? (
@@ -135,7 +149,7 @@ export default function TitleDetail() {
 
   if (!item) {
     return (
-      <div className="nj-page">
+      <div className="nj-page tint-emerald">
         <TopBar />
         <main className="nj-center" aria-busy="true"><div className="nj-spin" role="status" aria-label="Loading title" /></main>
       </div>
@@ -153,22 +167,32 @@ export default function TitleDetail() {
   ].filter(Boolean).join(' · ')
 
   return (
-    <div className="nj-page">
+    <div className="nj-page tint-emerald">
       <TopBar />
       <main className="nj-wrap" style={{ paddingTop: 16, paddingBottom: 48 }}>
         <Link to="/host/library" className="nj-back"><IconArrowLeft /> Library</Link>
 
-        <section className="nj-td-hero" aria-labelledby="title" style={{ background: d.bg }}>
-          <span aria-hidden="true" className="nj-td-word" style={{ color: d.deep }}>{backdropWord(item.title)}</span>
-          {meta?.poster && <img className="nj-td-poster" src={meta.poster} alt="" />}
-          <div style={{ position: 'relative', maxWidth: 760 }}>
-            <p className="nj-pill" style={{ color: ready ? 'var(--mint)' : status === 'prep' ? 'var(--amber)' : 'var(--muted)' }}>
-              <span className={`nj-dot ${ready ? 'mint' : status === 'prep' ? 'amber' : 'muted'}`} style={{ width: 7, height: 7 }} />
-              {ready ? 'Ready' : status === 'prep' ? 'Needs prep' : isShow && epLoading ? 'Checking episode' : 'Checking'}
+        <section className="glass nj-td-glass g-fade" aria-labelledby="title" style={{ borderRadius: 36 }}>
+          <div className="nj-lhero-poster" aria-hidden="true" style={{ background: d.bg, color: d.fg }}>
+            {meta?.poster ? <img src={meta.poster} alt="" /> : (
+              <>
+                <span className="ring" style={{ borderColor: d.fg }} />
+                <span className="w">{backdropWord(item.title)}</span>
+                <span className="y">{item.year || ''}</span>
+              </>
+            )}
+          </div>
+          <div className="nj-lhero-text">
+            <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <span className={`g-pill ${ready ? 'mint' : status === 'prep' ? 'amber' : ''}`}>
+                <span className="g-glow" />
+                {ready ? 'Ready' : status === 'prep' ? 'Needs prep' : isShow && epLoading ? 'Checking episode' : 'Checking'}
+              </span>
+              {tracks.map((t) => <span key={t.lang} className="g-pill">{t.label}</span>)}
             </p>
-            <h1 id="title" style={{ color: d.fg }}>{item.title}</h1>
-            {metaLine && <p className="nj-td-line" style={{ color: d.fg }}>{metaLine}</p>}
-            {meta?.synopsis && <p className="nj-td-syn">{meta.synopsis}</p>}
+            <h1 id="title">{item.title}</h1>
+            {metaLine && <p className="nj-lhero-line">{metaLine}</p>}
+            {meta?.synopsis && <p className="nj-lhero-syn" style={{ WebkitLineClamp: 5 }}>{meta.synopsis}</p>}
           </div>
         </section>
 
@@ -228,6 +252,29 @@ export default function TitleDetail() {
               </dl>
             </section>
 
+            <section className="nj-card" aria-labelledby="aud-h">
+              <div className="nj-sec-head">
+                <h2 id="aud-h" className="nj-h2" style={{ margin: 0 }}>Audio languages</h2>
+                <span className="nj-muted" style={{ fontSize: 14 }}>Browser copies · each person picks their own</span>
+              </div>
+              {tracks.length > 0 ? (
+                <ul className="nj-langs">
+                  {tracks.map((t) => (
+                    <li key={t.lang}>
+                      <span className="code" aria-hidden="true">{t.lang.slice(0, 2).toUpperCase()}</span>
+                      <span className="name">{t.label}</span>
+                      <span className="g-pill mint"><span className="g-glow" />Ready</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="nj-muted" style={{ margin: '12px 0 0', fontSize: 14 }}>{ready ? 'This file plays in browsers as-is. Other languages in the file can be prepared too.' : 'No language is prepared yet.'}</p>
+              )}
+              <button type="button" className="g-btn" style={{ marginTop: 16 }} disabled={!!busy} onClick={prepAll}>
+                <IconWave size={16} /> {busy === 'prepAll' ? 'Queuing…' : 'Prepare all languages'}
+              </button>
+            </section>
+
             {subs.length > 0 && (
               <section className="nj-card" aria-labelledby="lang-h">
                 <h2 id="lang-h" className="nj-h2">What the room reads</h2>
@@ -257,7 +304,7 @@ export default function TitleDetail() {
               <li><span className={subs.length ? 'ok' : 'dim'}><IconCaptions size={18} /></span><span><strong>Subtitles</strong> <span>{subs.length ? `${subs[0].label} text track found` : 'none in this file'}</span></span></li>
               <li>
                 <span className={ready ? 'ok' : 'warn'}>{ready ? <IconWave size={18} /> : <IconAlert size={18} />}</span>
-                <span><strong>Audio</strong> <span>{ready ? (tItem?.audioId || item.audioId ? 'English AAC track ready' : 'plays in browsers') : status === 'prep' ? 'needs one fix' : 'checking…'}</span></span>
+                <span><strong>Audio</strong> <span>{ready ? (tracks.length ? `${tracks.length} language${tracks.length === 1 ? '' : 's'} ready` : tItem?.audioId || item.audioId ? 'English AAC track ready' : 'plays in browsers') : status === 'prep' ? 'needs one fix' : 'checking…'}</span></span>
               </li>
             </ul>
 
@@ -265,7 +312,7 @@ export default function TitleDetail() {
               <div className="nj-muted" role="status" style={{ marginTop: 20 }}>Checking this episode…</div>
             ) : ready ? (
               <>
-                <button type="button" className="nj-btn lg" style={{ width: '100%', marginTop: 20 }} disabled={!!busy} onClick={() => startRoom(true)}>
+                <button type="button" className="g-primary" style={{ width: '100%', marginTop: 20, minHeight: 60, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20 }} disabled={!!busy} onClick={() => startRoom(true)}>
                   <IconPlay size={20} /> {busy === 'room' ? 'Opening room…' : 'Start a room'}
                 </button>
                 <p className="nj-muted" style={{ margin: '10px 0 0', fontSize: 14, textAlign: 'center' }}>You get a link and a QR code to share.</p>
@@ -279,7 +326,7 @@ export default function TitleDetail() {
                     <p>Nightjar adds an English AAC track next to it — the video isn't touched. Time ≈ downloading the file once on the host's Mac{size ? <> (about <strong>{fmtEta(prepSeconds(size)).replace('≈', '')}</strong> for {fmtBytes(size)} at 50 Mbit/s)</> : null}.</p>
                   </div>
                 </div>
-                <button type="button" className="nj-btn lg" style={{ width: '100%', marginTop: 16 }} disabled={!!busy} onClick={makePlayable}>
+                <button type="button" className="g-primary" style={{ width: '100%', marginTop: 16, minHeight: 60, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20 }} disabled={!!busy} onClick={makePlayable}>
                   <IconCheck size={20} /> {busy === 'prep' ? 'Adding…' : 'Make it playable'}
                 </button>
                 <button type="button" className="nj-link" style={{ display: 'block', margin: '8px auto 0' }} disabled={!!busy} onClick={() => startRoom(false)}>

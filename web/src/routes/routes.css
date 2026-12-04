@@ -79,7 +79,47 @@
 .nj-lib-tools { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .nj-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* Title detail */
+/* Library — glass hero + rows */
+.nj-lhero { display: flex; flex-wrap: wrap; gap: 28px; padding: 24px; align-items: stretch; }
+.nj-lhero-poster { position: relative; flex: 0 0 200px; aspect-ratio: 2 / 3; border-radius: 24px; overflow: hidden; text-decoration: none; box-shadow: 0 22px 44px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.25); }
+.nj-lhero-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.nj-lhero-poster .ring { position: absolute; width: 260px; height: 260px; border-radius: 50%; border: 12px solid; top: -110px; right: -120px; opacity: 0.9; }
+.nj-lhero-poster .w { position: absolute; left: 16px; right: 16px; bottom: 34px; font-family: var(--font-display); font-weight: 800; font-size: 36px; line-height: 0.9; letter-spacing: -0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.nj-lhero-poster .y { position: absolute; left: 16px; bottom: 14px; font-size: 10px; font-weight: 600; letter-spacing: 0.22em; }
+.nj-lhero-text { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.nj-lhero-kick { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255,255,255,0.78); }
+.nj-lhero-text h1 { margin-top: 10px; font-weight: 800; font-size: clamp(36px, 4.4vw, 60px); line-height: 0.95; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.nj-lhero-text h1 span { font-weight: 700; color: rgba(255,255,255,0.7); font-size: 0.6em; }
+.nj-lhero-line { margin: 12px 0 0; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.84); }
+.nj-lhero-pills { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.nj-lhero-syn { margin: 14px 0 0; max-width: 620px; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,0.82); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nj-lhero-file { flex: 0 1 280px; min-width: 0; padding: 18px; align-self: flex-start; }
+.nj-lhero-file .k { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.7); }
+.nj-lhero-file .n { margin-top: 6px; font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.nj-lhero-file dl { margin: 14px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 14px; }
+.nj-lhero-file dt { color: rgba(255,255,255,0.7); }
+.nj-lhero-file dd { margin: 0; font-weight: 600; }
+.nj-chip-n { font-size: 12px; font-weight: 600; opacity: 0.7; }
+.nj-sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.nj-sec-h2 { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; margin: 0; }
+.nj-ready { margin-top: 28px; }
+.nj-ready-row { list-style: none; margin: 14px -16px 0; padding: 4px 16px 14px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 176px); gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.nj-ready-row > li { scroll-snap-align: start; }
+@media (max-width: 700px) {
+  .nj-lhero { padding: 18px; gap: 18px; }
+  .nj-lhero-poster { flex: 0 0 120px; }
+  .nj-lhero-poster .w { font-size: 22px; }
+  .nj-lhero-file { display: none; }
+}
+
+/* Title detail — glass */
+.nj-td-glass { display: flex; flex-wrap: wrap; gap: 28px; padding: 24px; align-items: center; }
+.nj-td-glass h1 { margin-top: 14px; font-weight: 800; font-size: clamp(40px, 5.4vw, 72px); line-height: 0.95; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.nj-langs { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.nj-langs li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 20px; background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.12); }
+.nj-langs .code { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; flex: none; }
+.nj-langs .name { flex: 1; min-width: 0; font-weight: 600; }
+
 .nj-td-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 36px; padding: 40px 36px; min-height: 260px; display: flex; align-items: flex-end; border: var(--g-line); box-shadow: var(--g-shadow); }
 .nj-td-hero h1 { margin-top: 14px; font-weight: 800; font-size: clamp(42px, 6vw, 80px); line-height: 0.92; letter-spacing: -0.035em; }
 .nj-td-word { position: absolute; right: -10px; top: -30px; font-family: var(--font-display); font-weight: 800; font-size: 190px; line-height: 1; letter-spacing: -0.05em; white-space: nowrap; pointer-events: none; }

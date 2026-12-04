@@ -67,7 +67,7 @@ export default function HostSignIn() {
   const left = LEN - pin.length
 
   return (
-    <div className="nj-page">
+    <div className="nj-page tint-warm">
       <div className="nj-wrap">
         <header className="nj-signin-head">
           <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, fontWeight: 600, fontSize: 15, textDecoration: 'none' }}>
