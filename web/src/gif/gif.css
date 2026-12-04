@@ -23,10 +23,10 @@
   position: absolute; right: 7px; top: 7px; width: 24px; height: 24px; border-radius: 50%; padding: 0; border: none;
   background: rgba(255, 255, 255, 0.2); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
-.nj-gifp-chips { display: flex; gap: 6px; margin-top: 10px; flex: none; overflow-x: auto; scrollbar-width: none; }
+.nj-gifp-chips { display: flex; gap: 5px; margin-top: 10px; flex: none; overflow-x: auto; scrollbar-width: none; }
 .nj-gifp-chip {
-  flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.9); font: 500 12.5px Inter, var(--font-body, sans-serif); cursor: pointer;
+  flex: none; height: 28px; padding: 0 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.9); font: 500 12px Inter, var(--font-body, sans-serif); cursor: pointer;
 }
 .nj-gifp-chip:hover { background: rgba(255, 255, 255, 0.14); }
 .nj-gifp-chip.on {

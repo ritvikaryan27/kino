@@ -1,7 +1,7 @@
 /* Glass room chat (RChatGlass) */
 .njc {
   --njc-glass: linear-gradient(rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.10)), rgba(20, 16, 30, 0.40);
-  --njc-pop: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)), rgba(20, 16, 30, 0.78);
+  --njc-pop: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)), rgba(22, 18, 34, 0.93);
   position: relative; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   color: #fff; font-family: Inter, var(--font-body, sans-serif);
   background: var(--njc-glass);
