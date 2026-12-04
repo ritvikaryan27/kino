@@ -1,11 +1,12 @@
 // /r/:code — v2 room page. ONE useRoom connection for the whole page:
 //   intro (3D cinema walk-in, default) → lobby2d (Liquid Glass lobby, "Skip") → player (glass player) → ended (After Credits).
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, api, loadSavedIdentity, saveIdentity, type SavedIdentity } from '../api'
 import type { Phase } from '../../../shared/protocol'
 import { useRoom, type RoomConn } from '../sync/useRoom'
-import CinemaIntro from '../cinema/CinemaIntro'
+// the 3D walk-in (three.js) is loaded only when a room needs it
+const CinemaIntro = lazy(() => import('../cinema/CinemaIntro'))
 import type { Identity } from '../cinema/contract'
 import SyncPlayer from '../player/SyncPlayer'
 import FaceBubbles from '../live/FaceBubbles'
@@ -141,6 +142,7 @@ export default function Room() {
 
   if (view === 'intro') {
     return (
+      <Suspense fallback={<div className="nj-page tint-night" style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}><p className="nj-muted">Opening the cinema doors…</p></div>}>
       <CinemaIntro
         code={code}
         title={st?.media?.title || info?.title || ''}
@@ -151,6 +153,7 @@ export default function Room() {
         onSkip={() => setView('lobby2d')}
         onEnterPlayer={() => setView('player')}
       />
+      </Suspense>
     )
   }
 
