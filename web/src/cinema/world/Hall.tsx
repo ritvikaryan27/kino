@@ -212,7 +212,7 @@ export function Hall({ movieTitle, roomCode, seatTaken, hallDim, open, pulseSeat
   })
   const lightSpots: [number, number, number, number][] = low
     ? [[0, 7.5, -20, 26]]
-    : [[0, 7.5, -15, 14], [0, 7.5, -24, 14], [-6, 6, -20, 6], [6, 6, -20, 6]]
+    : [[0, 7.5, -14, 14], [-4, 7, -23, 10], [4, 7, -23, 10]]
   return (
     <group>
       <Floor />

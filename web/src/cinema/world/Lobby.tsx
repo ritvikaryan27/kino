@@ -93,7 +93,6 @@ function PopcornMachine() {
         <boxGeometry />
       </mesh>
       <B p={[0, 1.7, 0]} s={[0.6, 0.2, 0.8]} c={C.red} />
-      <pointLight color={C.bulb} position={[0, 1.15, 0]} intensity={2} distance={2.5} decay={1.5} />
     </group>
   )
 }
@@ -131,7 +130,7 @@ function CandyJars() {
   )
 }
 
-function SnackCounter() {
+function SnackCounter({ low }: { low: boolean }) {
   const menu = useCanvasTex(512, 256, (ctx, w, h) => {
     ctx.fillStyle = C.ink
     ctx.fillRect(0, 0, w, h)
@@ -171,12 +170,12 @@ function SnackCounter() {
         <B key={z} p={[-10.8, 1.9, z]} s={[0.25, 0.3, 0.3]} c={[C.red, C.mint, C.bulb, C.coral, '#B98CFF'][i]} />
       ))}
       <Sign p={[-10.97, 3.3, -2]} w={4} h={2} tex={menu} ry={Math.PI / 2} />
-      <pointLight color={C.bulb} position={[-8, 3.6, -2]} intensity={6} distance={7} decay={1.4} />
+      {!low && <pointLight color={C.bulb} position={[-8, 3.6, -2]} intensity={6} distance={7} decay={1.4} />}
     </group>
   )
 }
 
-function BoxOffice() {
+function BoxOffice({ low }: { low: boolean }) {
   const sign = useCanvasTex(512, 128, (ctx, w, h) => {
     ctx.fillStyle = C.coral
     ctx.fillRect(0, 0, w, h)
@@ -219,7 +218,7 @@ function BoxOffice() {
         <mesh geometry={sphereGeo} material={mat(C.ink)} position={[0.1, 1.88, 0.22]} scale={0.06} />
       </group>
       <Sign p={[10.97, 3.4, -2]} w={3.2} h={0.8} tex={sign} ry={-Math.PI / 2} />
-      <pointLight color={C.cream} position={[8.3, 3.4, -2]} intensity={6} distance={7} decay={1.4} />
+      {!low && <pointLight color={C.cream} position={[8.3, 3.4, -2]} intensity={6} distance={7} decay={1.4} />}
     </group>
   )
 }
@@ -282,8 +281,8 @@ export function Lobby({ movieTitle, roomCode, low }: { movieTitle: string; roomC
       {/* entrance mat */}
       <B p={[0, 0.01, 4.6]} s={[3.2, 0.02, 2]} c={C.coral} />
 
-      <SnackCounter />
-      <BoxOffice />
+      <SnackCounter low={low} />
+      <BoxOffice low={low} />
 
       {/* poster lightboxes on the back wall */}
       {[

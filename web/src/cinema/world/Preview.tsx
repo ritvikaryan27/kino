@@ -24,7 +24,7 @@ export default function Preview() {
   const v = VIEWS[view]
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#141033' }}>
-      <Canvas key={view} camera={{ position: v.pos, fov: 50, near: 0.1, far: 200 }} dpr={[1, 2]}>
+      <Canvas key={view} camera={{ position: v.pos, fov: 50, near: 0.1, far: 200 }} dpr={[1, 2]} onCreated={({ gl }) => { (window as unknown as { __gl: unknown }).__gl = gl }}>
         <OrbitControls target={v.target} />
         <CinemaWorld
           quality={quality}
