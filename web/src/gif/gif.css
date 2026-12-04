@@ -1,0 +1,61 @@
+/* Glass GIF picker (RGlassGifs) */
+.nj-gif-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nj-gifview { position: relative; overflow: hidden; border-radius: inherit; background: rgba(255, 255, 255, 0.06); }
+.nj-gifview video, .nj-gifview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nj-gif-badge {
+  position: absolute; left: 6px; top: 6px; padding: 2px 5px; border-radius: 5px;
+  background: rgba(10, 8, 16, 0.78); color: #fff; font: 800 9.5px Inter, var(--font-body, sans-serif); letter-spacing: 0.06em;
+}
+
+.nj-gifp { display: flex; flex-direction: column; min-height: 0; height: 100%; color: #fff; font-family: Inter, var(--font-body, sans-serif); }
+.nj-gifp-search { position: relative; height: 38px; flex: none; }
+.nj-gifp-mag { position: absolute; left: 12px; top: 11px; color: rgba(255, 255, 255, 0.7); display: flex; pointer-events: none; }
+.nj-gifp-search input {
+  width: 100%; height: 38px; box-sizing: border-box; padding: 0 40px 0 36px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3); color: #fff; font: 500 14px Inter, var(--font-body, sans-serif); outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.nj-gifp-search input::-webkit-search-cancel-button { display: none; }
+.nj-gifp-search input::placeholder { color: rgba(255, 255, 255, 0.55); }
+.nj-gifp-search input:focus { border-color: rgba(255, 255, 255, 0.4); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 3px rgba(255, 255, 255, 0.1); }
+.nj-gifp-clear {
+  position: absolute; right: 7px; top: 7px; width: 24px; height: 24px; border-radius: 50%; padding: 0; border: none;
+  background: rgba(255, 255, 255, 0.2); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.nj-gifp-chips { display: flex; gap: 6px; margin-top: 10px; flex: none; overflow-x: auto; scrollbar-width: none; }
+.nj-gifp-chip {
+  flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.9); font: 500 12.5px Inter, var(--font-body, sans-serif); cursor: pointer;
+}
+.nj-gifp-chip:hover { background: rgba(255, 255, 255, 0.14); }
+.nj-gifp-chip.on {
+  border-color: rgba(255, 255, 255, 0.32); background: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); color: #fff; font-weight: 600;
+}
+.nj-gifp-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; overscroll-behavior: contain; scrollbar-width: thin; }
+.nj-gifp-grid { display: flex; gap: 8px; align-items: flex-start; min-height: 120px; }
+.nj-gifp-col { display: flex; flex-direction: column; gap: 8px; }
+.nj-gifp-tile {
+  position: relative; display: block; padding: 0; border-radius: 14px; overflow: hidden; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); transition: transform 0.12s, box-shadow 0.12s;
+}
+.nj-gifp-tile:hover, .nj-gifp-tile:focus-visible {
+  transform: scale(1.02); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 12px 28px rgba(0, 0, 0, 0.45); z-index: 1; outline: none;
+}
+.nj-gifp-msg {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 160px; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.75);
+}
+.nj-gifp-msg strong { font-size: 15px; color: #fff; }
+.nj-gifp-spin {
+  width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #fff;
+  animation: njGifSpin 0.8s linear infinite; margin-bottom: 6px;
+}
+@keyframes njGifSpin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .nj-gifp-spin { animation: none; } .nj-gifp-tile { transition: none; } }
+.nj-gifp-more {
+  display: block; margin: 10px auto 2px; height: 30px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.1); color: #fff; font: 600 12.5px Inter, var(--font-body, sans-serif);
+}
+.nj-gifp-foot { flex: none; margin-top: 8px; text-align: right; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.6); }
