@@ -5,8 +5,8 @@ import { json, type Env } from './env';
 import type { ChatMsg, Media, Reaction, ServerMsg } from '../../shared/protocol.ts';
 import { SYNC } from '../../shared/protocol.ts';
 import {
-  REACTIONS_CAP, createRoom, handle, join, leave, parseClientMsg, setMedia, tick,
-  type Result, type Room,
+  REACTIONS_CAP, acceptPos, createRoom, handle, join, leave, parseClientMsg, positionsSnapshot, setMedia, tick,
+  type PosEntry, type Result, type Room,
 } from './room-logic';
 
 interface Attachment { host: boolean; memberId?: string }
@@ -24,6 +24,8 @@ export class RoomDO extends DurableObject<Env> {
   private chat: ChatMsg[] = [];
   private reactions: Reaction[] = [];
   private alarmAt: number | null = null;
+  /** 3D walk-in positions: memory only (lost on hibernation, by design) */
+  private positions = new Map<string, PosEntry>();
 
   // ---------- storage ----------
 
@@ -60,6 +62,7 @@ export class RoomDO extends DurableObject<Env> {
     this.chat = [];
     this.reactions = [];
     this.alarmAt = null;
+    this.positions.clear();
     this.loaded = true;
   }
 
@@ -69,9 +72,10 @@ export class RoomDO extends DurableObject<Env> {
     try { ws.send(JSON.stringify(msg)); } catch { /* socket is closing */ }
   }
 
-  private broadcast(msg: ServerMsg) {
+  private broadcast(msg: ServerMsg, except?: WebSocket) {
     const data = JSON.stringify(msg);
     for (const ws of this.ctx.getWebSockets()) {
+      if (ws === except) continue;
       const att = ws.deserializeAttachment() as Attachment | null;
       if (!att?.memberId) continue; // not said hello yet
       try { ws.send(data); } catch { /* socket is closing */ }
@@ -195,11 +199,21 @@ export class RoomDO extends DurableObject<Env> {
         }
         ws.serializeAttachment({ host: att.host, memberId: r.you } satisfies Attachment);
         this.send(ws, { t: 'welcome', you: r.you, state: r.room.state, chat: this.chat, reactions: this.reactions, serverNow: Date.now() });
+        this.send(ws, { t: 'positions', list: positionsSnapshot(this.positions, r.room.state, now, r.you) });
         await this.apply(r, ws);
         return;
       }
 
       if (!att.memberId) return this.send(ws, { t: 'error', code: 'bad', message: 'Say hello first.' });
+
+      if (msg.t === 'pos') {
+        // relayed from memory only: no storage, no state broadcast; extra frames inside POS_MIN_MS are dropped
+        if (!acceptPos(this.positions.get(att.memberId)?.at, now)) return;
+        const { x, z, ry, moving } = msg;
+        this.positions.set(att.memberId, { x, z, ry, moving, at: now });
+        this.broadcast({ t: 'pos', id: att.memberId, x, z, ry, moving }, ws);
+        return;
+      }
       await this.apply(handle(room, att.memberId, msg, now), ws);
     } catch (e) {
       console.error('room message error', e);
@@ -217,6 +231,7 @@ export class RoomDO extends DurableObject<Env> {
       if (!room) return;
       const stillHere = this.ctx.getWebSockets().some((o) => o !== ws && (o.deserializeAttachment() as Attachment | null)?.memberId === att.memberId);
       if (stillHere) return;
+      this.positions.delete(att.memberId);
       await this.apply(leave(room, att.memberId, Date.now()));
     } catch (e) {
       console.error('room close error', e);
