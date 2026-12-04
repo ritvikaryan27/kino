@@ -71,7 +71,7 @@ export function ReactionTray({ tab, onTab, roomCode, onEmoji, onGif, onClose }: 
   return (
     <div className="nj-glass nj-pop nj-tray" role="dialog" aria-label="Reactions">
       <div className="nj-tray-head">
-        <div role="tablist" aria-label="Reaction type" className="nj-seg">
+        <div role="tablist" aria-label="Reaction type" className="nj-rseg">
           {tabs.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => onTab(t.id)}>{t.label}</button>
           ))}

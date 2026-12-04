@@ -5,7 +5,7 @@
 //   <SyncPlayer room={room} />
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SYNC, targetPos } from '../../../../shared/protocol'
-import type { ClientMsg, Media, Member, Reaction, ReactionKind, RoomEvent, RoomState } from '../../../../shared/protocol'
+import type { ClientMsg, GifRef, Media, Member, Reaction, ReactionKind, RoomEvent, RoomState } from '../../../../shared/protocol'
 import type { RoomConn } from '../../sync/useRoom'
 
 export interface MockOptions {
@@ -20,6 +20,12 @@ export interface MockOptions {
   lively?: boolean
   /** 'host' lets you control; 'guest' with host-only controls shows the locked state */
   role?: 'host' | 'guest'
+  /** per-person audio tracks (v2) */
+  audios?: Media['audios']
+  /** your snack (popcorn shows the throw button) */
+  snack?: Member['snack']
+  /** friends also send GIF + popcorn reactions */
+  gifs?: GifRef[]
 }
 
 const FRIENDS: Pick<Member, 'id' | 'name' | 'color'>[] = [
@@ -27,7 +33,7 @@ const FRIENDS: Pick<Member, 'id' | 'name' | 'color'>[] = [
   { id: 'm-aman', name: 'Aman', color: '#E879A6' },
   { id: 'm-priya', name: 'Priya', color: '#D4A72C' },
 ]
-const KINDS: ReactionKind[] = ['laugh', 'fire', 'shock', 'heart']
+const KINDS: ReactionKind[] = ['nj_lol', 'fire_scene', 'nj_scream', 'nj_heart', 'plot_twist', 'chefs_kiss', 'laugh']
 const YOU = 'm-you'
 
 export function useMockRoom(opts: MockOptions): RoomConn {
@@ -35,8 +41,8 @@ export function useMockRoom(opts: MockOptions): RoomConn {
   const serverNow = useCallback(() => Date.now() + offset, [offset])
   const media: Media = useMemo(() => ({
     fileId: 'mock-file', title: opts.title ?? 'Big Buck Bunny', year: 2008, durationSec: opts.durationSec,
-    videoUrl: opts.videoUrl, audioUrl: opts.audioUrl, subsUrl: opts.subsUrl, subsLabel: opts.subsUrl ? 'English' : undefined,
-  }), [opts.title, opts.durationSec, opts.videoUrl, opts.audioUrl, opts.subsUrl])
+    videoUrl: opts.videoUrl, audioUrl: opts.audioUrl, subsUrl: opts.subsUrl, subsLabel: opts.subsUrl ? 'English' : undefined, audios: opts.audios,
+  }), [opts.title, opts.durationSec, opts.videoUrl, opts.audioUrl, opts.subsUrl, opts.audios])
 
   const [state, setState] = useState<RoomState>(() => {
     const now = Date.now() + offset
@@ -46,7 +52,10 @@ export function useMockRoom(opts: MockOptions): RoomConn {
     return {
       code: 'MOCK', createdAt: now, expiresAt: now + SYNC.ROOM_TTL_MS, controls: youHost ? 'everyone' : 'host', phase: 'lobby',
       media, playback: { paused: true, pos: 0, at: now, rate: 1 }, waitingFor: [],
-      members: [member({ id: YOU, name: 'Sid', color: '#7C6CF0' }, youHost ? 'host' : 'guest'), ...FRIENDS.map((f, k) => member(f, !youHost && k === 0 ? 'host' : 'guest'))],
+      members: [
+        { ...member({ id: YOU, name: 'Sid', color: '#7C6CF0' }, youHost ? 'host' : 'guest'), snack: opts.snack, lang: 'eng' },
+        ...FRIENDS.map((f, k) => ({ ...member(f, !youHost && k === 0 ? 'host' : 'guest'), lang: k === 0 ? 'hin' : 'eng' })),
+      ],
     }
   })
   const [events, setEvents] = useState<RoomEvent[]>([])
@@ -86,7 +95,25 @@ export function useMockRoom(opts: MockOptions): RoomConn {
         later(() => setState((s) => (s.phase === 'countdown' ? { ...s, phase: 'playing', countdownEndsAt: undefined } : s)), SYNC.COUNTDOWN_MS)
         break
       case 'react':
-        setReactions((r) => [...r, { kind: m.kind, pos: posNow(), at: now, ...by }])
+        setReactions((r) => [...r, { kind: m.kind, gif: m.gif, pos: posNow(), at: now, ...by }])
+        break
+      case 'lang':
+        setState((s) => ({ ...s, members: s.members.map((x) => (x.id === YOU ? { ...x, lang: m.lang } : x)) }))
+        pushEvent({ kind: 'lang', detail: m.lang, ...by })
+        break
+      case 'break': {
+        const pos = posNow()
+        setState((s) => ({ ...s, break: { by: YOU, name: 'Sid', until: now + m.minutes * 60_000 }, playback: { ...s.playback, paused: true, pos, at: now } }))
+        pushEvent({ kind: 'break', detail: String(m.minutes), ...by })
+        break
+      }
+      case 'breakExtend':
+        setState((s) => (s.break ? { ...s, break: { ...s.break, until: s.break.until + m.minutes * 60_000 } } : s))
+        pushEvent({ kind: 'break', detail: `+${m.minutes}`, ...by })
+        break
+      case 'breakEnd':
+        setState((s) => ({ ...s, break: null, playback: { ...s.playback, paused: false, at: now + 3000 } }))
+        pushEvent({ kind: 'breakEnd', ...by })
         break
       case 'drift':
         setState((s) => ({ ...s, members: s.members.map((x) => (x.id === YOU ? { ...x, driftMs: m.ms } : x)) }))
@@ -125,7 +152,10 @@ export function useMockRoom(opts: MockOptions): RoomConn {
       const s = stateRef.current
       if (s.playback.paused) return
       const f = FRIENDS[Math.floor(Math.random() * FRIENDS.length)]
-      setReactions((r) => [...r, { by: f.id, name: f.name, kind: KINDS[Math.floor(Math.random() * KINDS.length)], pos: posNow(), at: serverNow() }])
+      const roll = Math.random()
+      const gif = opts.gifs?.length && roll < 0.2 ? opts.gifs[Math.floor(Math.random() * opts.gifs.length)] : undefined
+      const kind = gif ? 'gif' : roll < 0.32 ? 'popcorn' : KINDS[Math.floor(Math.random() * KINDS.length)]
+      setReactions((r) => [...r, { by: f.id, name: f.name, kind, gif, pos: posNow(), at: serverNow() }])
     }, 4500)
     const stall = setInterval(() => {
       const s = stateRef.current
@@ -150,7 +180,19 @@ export function useMockRoom(opts: MockOptions): RoomConn {
       }, 6400)
     }, 25_000)
     return () => { clearInterval(drift); clearInterval(react); clearInterval(stall) }
-  }, [opts.lively, posNow, serverNow, pushEvent, later])
+  }, [opts.lively, opts.gifs, posNow, serverNow, pushEvent, later])
+
+  // dev: let the harness start a friend's break (window.njMockBreak('m-aman', 2))
+  useEffect(() => {
+    const w = window as unknown as { njMockBreak?: (id: string, min: number) => void }
+    w.njMockBreak = (id, min) => {
+      const f = FRIENDS.find((x) => x.id === id) ?? FRIENDS[1]
+      const now = serverNow()
+      setState((s) => ({ ...s, break: { by: f.id, name: f.name, until: now + min * 60_000 }, playback: { ...s.playback, paused: true, pos: targetPos(s.playback, now), at: now } }))
+      pushEvent({ kind: 'break', by: f.id, name: f.name, detail: String(min) })
+    }
+    return () => { delete w.njMockBreak }
+  }, [serverNow, pushEvent])
 
   return useMemo(() => ({
     connected: true, error: null, you: YOU, state, chat: [], reactions, events, send, serverNow, clockOffsetMs: offset, positions: new Map(), rttMs: 38,
