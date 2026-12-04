@@ -204,8 +204,8 @@ function CameraRig({ me, mode }: { me: React.MutableRefObject<Me>; mode: CamMode
       else tmpLook.set(m.x + 1.5, 1.0, m.z)
     } else if (mode === 'seated') {
       // over your shoulder, a little above the row: you in the seat, the screen ahead
-      tmpPos.set(m.x * 0.8 + 0.6, 2.6 + floorY(m.x, m.z), m.z + 3.2)
-      tmpLook.set(m.x * 0.4, 1.6, m.z - 8)
+      tmpPos.set(m.x * 0.6, 4.4 + floorY(m.x, m.z), m.z + 6.5)
+      tmpLook.set(m.x * 0.3, 1.2, m.z - 9)
     } else {
       const fy = floorY(m.x, m.z)
       // keep the camera inside the zone the character is in (walls are one-sided, the facade isn't):

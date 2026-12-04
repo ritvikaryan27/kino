@@ -125,13 +125,13 @@ export default function Character({ look, color, snack, anim, ring = true }: {
     if (body.current) {
       body.current.position.y = Math.abs(Math.sin(phase.current)) * 0.06 * w + breathe - s * 0.2
     }
-    const legSit = -Math.PI / 2 * s
+    const legSit = (Math.PI / 2) * s
     if (legL.current) legL.current.rotation.x = swing * (1 - s) + legSit
     if (legR.current) legR.current.rotation.x = -swing * (1 - s) + legSit
     // holding a snack: right arm forward
-    const hold = snack ? -0.9 : 0
-    if (armL.current) armL.current.rotation.x = -swing * 0.8 * (1 - s) - s * 0.5
-    if (armR.current) armR.current.rotation.x = snack ? hold : swing * 0.8 * (1 - s) - s * 0.5
+    const hold = snack ? 0.9 : 0
+    if (armL.current) armL.current.rotation.x = -swing * 0.8 * (1 - s) + s * 0.5
+    if (armR.current) armR.current.rotation.x = snack ? hold : swing * 0.8 * (1 - s) + s * 0.5
     if (head.current) head.current.rotation.y = Math.sin(phase.current * 0.3) * 0.12 * (1 - w)
   })
 
@@ -180,7 +180,7 @@ export default function Character({ look, color, snack, anim, ring = true }: {
         <group ref={armR} position={[0.3, 1.14, 0]}>
           <mesh position={[0, -0.22, 0]}><capsuleGeometry args={[0.07, 0.32, 2, 6]} /><M c={look.top} /></mesh>
           <mesh position={[0, -0.46, 0]}><icosahedronGeometry args={[0.07, 0]} /><M c={look.skin} /></mesh>
-          {snack && <group position={[0, -0.56, 0]} rotation={[0.9, 0, 0]}><SnackProp snack={snack} /></group>}
+          {snack && <group position={[0, -0.56, 0]} rotation={[-0.9, 0, 0]}><SnackProp snack={snack} /></group>}
         </group>
         {/* head */}
         <group ref={head} position={[0, 1.44, 0]}>

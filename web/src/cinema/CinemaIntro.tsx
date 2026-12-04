@@ -57,6 +57,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
   const [flash, setFlash] = useState(false)
   const [starting, setStarting] = useState(false)
   const me = useRef<Me>({ x: LAYOUT.spawn.x, z: LAYOUT.spawn.z, ry: LAYOUT.spawn.ry ?? Math.PI, path: [], endRy: null, anim: { moving: false, sit: 0 }, sitOnArrive: false })
+  if (import.meta.env.DEV) (window as unknown as { __njMe: unknown }).__njMe = me
   const stageRef = useRef(stage)
   stageRef.current = stage
   const lastSent = useRef(0)

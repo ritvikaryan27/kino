@@ -42,6 +42,7 @@
 .njf-colors button.on { outline: 2px solid #fff; outline-offset: 2px; }
 
 @media (min-width: 641px) {
+  .njf-bottom { left: 16px; transform: none; width: 360px; }
   .njf-picker { left: auto; right: 6%; bottom: 50%; transform: translateY(50%); animation: none; }
 }
 
