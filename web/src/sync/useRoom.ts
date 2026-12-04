@@ -19,7 +19,11 @@ export interface RoomConn {
   serverNow: () => number
   clockOffsetMs: number
   rttMs: number
+  /** v2: live 3D-lobby positions of other members (a mutable Map — read it inside useFrame, it is NOT React state) */
+  positions: Map<string, LobbyPos>
 }
+
+export interface LobbyPos { x: number; z: number; ry: number; moving: boolean; at: number }
 
 const EVENTS_KEEP = 20
 const REACTIONS_KEEP = 2000
@@ -68,6 +72,7 @@ export function useRoom(code: string, identity: { name: string; color: string } 
   const [snap, setSnap] = useState<Snap>(EMPTY)
   const wsRef = useRef<WebSocket | null>(null)
   const offsetRef = useRef(0)
+  const positionsRef = useRef(new Map<string, LobbyPos>())
   const name = identity?.name ?? null
   const color = identity?.color ?? null
 
@@ -144,6 +149,12 @@ export function useRoom(code: string, identity: { name: string; color: string } 
           break
         case 'react':
           patch((s) => ({ reactions: [...s.reactions, m.r].slice(-REACTIONS_KEEP) }))
+          break
+        case 'pos':
+          positionsRef.current.set(m.id, { x: m.x, z: m.z, ry: m.ry, moving: m.moving, at: Date.now() })
+          break
+        case 'positions':
+          for (const p of m.list) positionsRef.current.set(p.id, { x: p.x, z: p.z, ry: p.ry, moving: p.moving, at: Date.now() })
           break
         case 'error':
           clearTimeout(errorT)
@@ -227,5 +238,5 @@ export function useRoom(code: string, identity: { name: string; color: string } 
   }, [])
   const serverNow = useCallback(() => Date.now() + offsetRef.current, [])
 
-  return useMemo(() => ({ ...snap, send, serverNow }), [snap, send, serverNow])
+  return useMemo(() => ({ ...snap, send, serverNow, positions: positionsRef.current }), [snap, send, serverNow])
 }

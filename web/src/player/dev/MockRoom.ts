@@ -153,6 +153,6 @@ export function useMockRoom(opts: MockOptions): RoomConn {
   }, [opts.lively, posNow, serverNow, pushEvent, later])
 
   return useMemo(() => ({
-    connected: true, error: null, you: YOU, state, chat: [], reactions, events, send, serverNow, clockOffsetMs: offset, rttMs: 38,
+    connected: true, error: null, you: YOU, state, chat: [], reactions, events, send, serverNow, clockOffsetMs: offset, positions: new Map(), rttMs: 38,
   }), [state, reactions, events, send, serverNow, offset])
 }
