@@ -44,9 +44,6 @@ function MeAvatar({ me, look, color, snack, name, onArrive, onStep }: {
 }) {
   const g = useRef<Group>(null)
   const anim = useRef<AnimState>(me.current.anim)
-  // mount the name tag a beat later: drei <Html> mounted in the canvas's first commit can miss its DOM target
-  const [tagOn, setTagOn] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setTagOn(true), 100); return () => clearTimeout(t) }, [])
   useFrame((_, dt) => {
     const m = me.current
     anim.current = m.anim
@@ -96,12 +93,16 @@ function MeAvatar({ me, look, color, snack, name, onArrive, onStep }: {
   return (
     <group ref={g}>
       <Character look={look} color={color} snack={snack} anim={anim} />
-      {tagOn && name && <Tag name={`${name} · you`} color={color} />}
+      {name && <Tag name={`${name} · you`} color={color} />}
     </group>
   )
 }
 
 function Tag({ name, color, bubble, wrapRef }: { name: string; color: string; bubble?: string | null; wrapRef?: React.RefObject<HTMLDivElement | null> }) {
+  // mount a beat later: a drei <Html> created in the canvas's first commit can end up empty
+  const [on, setOn] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setOn(true), 120); return () => clearTimeout(t) }, [])
+  if (!on) return null
   return (
     <Html position={[0, 2.05, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
       <div className="njf-tag-wrap" ref={wrapRef}>
