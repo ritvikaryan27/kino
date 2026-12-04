@@ -2,12 +2,17 @@
 // Jobs + helper heartbeat live in ctx.storage; all logic runs inside the DO so it is serialised.
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './env';
-import type { PrepJob } from '../../shared/protocol';
+import type { AudioTrack, PrepJob as SharedPrepJob } from '../../shared/protocol';
+import { cleanTracks, covers, mergeLangs, type PrepLangs } from './prep-langs';
+export type { PrepLangs } from './prep-langs';
+/** A queue job. `langs`/`audioTracks` are v2 extras not yet in shared/protocol.ts (JSON passes them through). */
+export type PrepJob = SharedPrepJob & { langs?: PrepLangs; audioTracks?: AudioTrack[] };
 
 export interface HelperInfo { online: boolean; lastSeen: number; host: string }
 export interface PrepList { jobs: PrepJob[]; helper: HelperInfo }
 export interface ProgressBody {
   pct?: number; etaSec?: number; state?: PrepJob['state']; detail?: string; audioId?: string; error?: string;
+  audioTracks?: unknown;
 }
 
 export const HELPER_ONLINE_MS = 20_000;
@@ -64,16 +69,24 @@ export class PrepDO extends DurableObject<Env> {
     return { jobs, helper: this.helperInfo(s, now) };
   }
 
-  async enqueue(fileId: string, title: string, detail?: string): Promise<PrepJob> {
+  async enqueue(fileId: string, title: string, detail?: string, langs: PrepLangs = 'all'): Promise<PrepJob> {
     const now = Date.now();
     const s = await this.load();
     this.reap(s, now);
     const same = s.jobs.filter((j) => j.fileId === fileId);
     const active = same.find((j) => j.state === 'queued' || j.state === 'running');
-    if (active) return active;
+    if (active) {
+      // not started yet: widen it to the new languages too
+      if (active.state === 'queued' && !covers(active.langs, langs)) {
+        active.langs = mergeLangs(active.langs, langs);
+        active.updatedAt = now;
+        await this.save(s);
+      }
+      return active;
+    }
     const done = [...same].reverse().find((j) => j.state === 'done');
-    if (done) return done;
-    const job: PrepJob = { id: newId(), fileId, title, state: 'queued', pct: 0, detail, updatedAt: now };
+    if (done && covers(done.langs, langs)) return done;
+    const job: PrepJob = { id: newId(), fileId, title, state: 'queued', pct: 0, detail, langs, updatedAt: now };
     s.jobs.push(job);
     await this.save(s);
     return job;
@@ -120,11 +133,13 @@ export class PrepDO extends DurableObject<Env> {
     const st = body.state;
     if (typeof body.pct === 'number' && Number.isFinite(body.pct)) j.pct = Math.max(0, Math.min(100, body.pct));
     if (typeof body.etaSec === 'number' && Number.isFinite(body.etaSec)) j.etaSec = Math.max(0, Math.round(body.etaSec));
-    const detail = clip(body.detail, 120);
+    const detail = clip(body.detail, 200);
     if (detail) j.detail = detail;
     if (st === 'done') {
       j.state = 'done'; j.pct = 100; j.etaSec = undefined; j.error = undefined;
       j.audioId = clip(body.audioId, 128) || j.audioId;
+      const tracks = cleanTracks(body.audioTracks);
+      if (tracks) j.audioTracks = tracks;
     } else if (st === 'failed') {
       j.state = 'failed'; j.etaSec = undefined; j.error = clip(body.error, 200) || 'failed';
     } else if (st === 'queued') {

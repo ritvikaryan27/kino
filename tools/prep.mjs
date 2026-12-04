@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Nightjar "Make it playable" helper — runs on the host's Mac.
-// Polls the Worker queue, makes an English AAC audio sidecar `<fileId>.en.m4a` for a movie on the
-// shared drive and uploads it to the "Nightjar Ready" folder. No npm deps; needs ffmpeg + ffprobe.
+// Polls the Worker queue, makes one AAC stereo audio sidecar per language, `<fileId>.<lang3>.m4a`
+// (eng, hin, tam, …), for a movie on the shared drive — all in one pass over the file — and uploads
+// them to the "Nightjar Ready" folder. No npm deps; needs ffmpeg + ffprobe.
 //
 //   node tools/prep.mjs                       # config from tools/prep.env or env vars
 //   node tools/prep.mjs --dev-vars .dev.vars --url http://localhost:8806
-//   node tools/prep.mjs --max-seconds 60 --once   # test: 60 s of audio → <fileId>.en.test.m4a
+//   node tools/prep.mjs --max-seconds 60 --once   # test: 60 s of audio → <fileId>.<lang>.test.m4a
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, statSync, createReadStream, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir, hostname } from 'node:os';
@@ -69,6 +70,92 @@ export function audioFilter(offsetSec) {
   if (offsetSec > 0.0005) f.push(`adelay=${Math.round(offsetSec * 1000)}:all=1`);
   else if (offsetSec < -0.0005) f.push(`atrim=start=${(-offsetSec).toFixed(3)}`, 'asetpts=PTS-STARTPTS');
   return f.join(',');
+}
+
+// ---------------------------------------------------------------- v2: every language
+
+/** ISO 639 codes → one canonical 3-letter (B) code per language, as used in sidecar names. */
+const CANON = {
+  en: 'eng', hi: 'hin', ta: 'tam', te: 'tel', kn: 'kan', ml: 'mal', bn: 'ben', pa: 'pan', mr: 'mar', gu: 'guj', ur: 'urd',
+  fr: 'fre', fra: 'fre', es: 'spa', de: 'ger', deu: 'ger', it: 'ita', ja: 'jpn', ko: 'kor', zh: 'chi', zho: 'chi',
+  ru: 'rus', pt: 'por', ar: 'ara', nl: 'dut', nld: 'dut', cs: 'cze', ces: 'cze', pl: 'pol', tr: 'tur', th: 'tha',
+  id: 'ind', vi: 'vie', sv: 'swe', da: 'dan', fi: 'fin', no: 'nor', nb: 'nor', nob: 'nor', el: 'gre', ell: 'gre',
+  he: 'heb', hu: 'hun', ro: 'rum', ron: 'rum', uk: 'ukr', ms: 'may', msa: 'may', fa: 'per', fas: 'per',
+};
+const NAMES = {
+  eng: 'English', hin: 'Hindi', tam: 'Tamil', tel: 'Telugu', kan: 'Kannada', mal: 'Malayalam', ben: 'Bengali', pan: 'Punjabi',
+  mar: 'Marathi', guj: 'Gujarati', urd: 'Urdu', fre: 'French', spa: 'Spanish', ger: 'German', ita: 'Italian', jpn: 'Japanese',
+  kor: 'Korean', chi: 'Chinese', rus: 'Russian', por: 'Portuguese', ara: 'Arabic', dut: 'Dutch', tur: 'Turkish', tha: 'Thai',
+  pol: 'Polish', ind: 'Indonesian', und: 'Original',
+};
+
+/** 'en' / 'ENG' / 'fra' / 'pt-BR' → 'eng' / 'eng' / 'fre' / 'por'; unknown or missing → 'und'. */
+export function normLang(s) {
+  const t = String(s || '').trim().toLowerCase().split(/[-_]/)[0];
+  if (!/^[a-z]{2,3}$/.test(t) || ['und', 'unk', 'mis', 'mul', 'zxx', 'qaa'].includes(t)) return 'und';
+  return CANON[t] || t;
+}
+export const langName = (l) => NAMES[l] || l.toUpperCase();
+
+const isDescriptive = (s) => s?.disposition?.visual_impaired === 1 || /descriptive|audio description|described video|\bAD\b/i.test(title(s));
+const langOrder = (l) => (l === 'eng' ? 0 : l === 'hin' ? 1 : 2);
+export const byLang = (a, b) => langOrder(a.lang) - langOrder(b.lang) || a.lang.localeCompare(b.lang);
+
+/**
+ * v2: one output per DISTINCT audio language.
+ * Skips commentary / audio-description tracks; per language keeps the track with most channels (then the
+ * default, then the first). An untagged ('und') track counts as the default track's language.
+ * `langs` = 'all' or e.g. ['hin'] (2- or 3-letter codes). Returns { tracks, detail }, tracks sorted eng, hin, rest.
+ * Each track: { lang, label, n (for -map 0:a:n), stream, offsetSec, filter }.
+ */
+export function planAudio(probe, langs = 'all') {
+  const streams = probe?.streams || [];
+  const audios = streams.filter((s) => s.codec_type === 'audio').map((s, n) => ({ s, n }));
+  if (!audios.length) throw new Error('no audio track');
+  const video = streams.find((s) => s.codec_type === 'video' && s.disposition?.attached_pic !== 1);
+  const byPref = (a, b) =>
+    (b.s.channels || 0) - (a.s.channels || 0) ||
+    (b.s.disposition?.default || 0) - (a.s.disposition?.default || 0) ||
+    a.n - b.n;
+
+  const main = audios.filter((a) => !isCommentary(a.s) && !isDescriptive(a.s));
+  const pool = main.length ? main : [audios[0]];
+  const def = pool.find((a) => a.s.disposition?.default === 1) || pool[0];
+  const defLang = normLang(lang(def.s));
+  const best = new Map();
+  for (const a of pool) {
+    let l = normLang(lang(a.s));
+    if (l === 'und') l = defLang;
+    const cur = best.get(l);
+    if (!cur || byPref(a, cur) < 0) best.set(l, a);
+  }
+  let tracks = [...best].map(([l, a]) => {
+    const offsetSec = Math.round((num(a.s.start_time) - num(video?.start_time)) * 1000) / 1000;
+    return { lang: l, label: langName(l), n: a.n, stream: a.s, offsetSec, filter: audioFilter(offsetSec) };
+  });
+  if (Array.isArray(langs)) {
+    const want = new Set(langs.map(normLang));
+    const have = tracks.map((t) => t.lang).join(', ');
+    tracks = tracks.filter((t) => want.has(t.lang));
+    if (!tracks.length) throw new Error(`no ${[...want].map(langName).join('/')} audio (file has ${have})`);
+  }
+  tracks.sort(byLang);
+  const detail = `${tracks.map((t) => `${t.label} ${codecLabel(t.stream)} ${channelLabel(t.stream.channels)}`).join(', ')} → AAC stereo`;
+  return { tracks, detail };
+}
+
+/** Sidecar file name in "Nightjar Ready": `<fileId>.<lang3>.m4a` (test mode: `<fileId>.<lang3>.test.m4a`). */
+export const sidecarName = (fileId, l, test = false) => `${fileId}.${l}${test ? '.test' : ''}.m4a`;
+
+/** One ffmpeg run, one AAC stereo 192k .m4a per track (`outs[i]` for `tracks[i]`), reading the movie from stdin. */
+export function ffmpegArgs(tracks, outs, maxSeconds = 0) {
+  const argv = ['-hide_banner', '-v', 'error', '-y', '-progress', 'pipe:1', '-nostats', '-i', 'pipe:0'];
+  tracks.forEach((t, i) => {
+    argv.push('-map', `0:a:${t.n}`, '-vn', '-sn', '-dn', '-af', t.filter, '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-movflags', '+faststart');
+    if (maxSeconds > 0) argv.push('-t', String(maxSeconds));
+    argv.push('-f', 'mp4', outs[i]);
+  });
+  return argv;
 }
 
 export function parseEnvFile(text) {
@@ -255,9 +342,9 @@ async function probe(cfg, fileId) {
 
 /**
  * Stream the movie once (Node fetch → ffmpeg stdin, so a token expiring mid-movie does not matter)
- * and transcode the chosen track. Resolves when ffmpeg finishes; `ctl.kill()` aborts.
+ * and run ffmpeg with `argv` (all languages in one pass). Resolves when ffmpeg finishes; `ctl.kill()` aborts.
  */
-function transcode(cfg, fileId, pick, outPath, durationSec, maxSeconds, onProgress, ctl) {
+function transcode(cfg, fileId, argv, durationSec, onProgress, ctl) {
   return new Promise(async (resolve, reject) => {
     const ac = new AbortController();
     let res;
@@ -265,11 +352,6 @@ function transcode(cfg, fileId, pick, outPath, durationSec, maxSeconds, onProgre
       res = await fetch(mediaUrl(fileId), { headers: { authorization: `Bearer ${await accessToken(cfg)}` }, signal: ac.signal });
       if (!res.ok || !res.body) throw new Error(`download ${res.status}`);
     } catch (e) { return reject(e); }
-    const argv = ['-hide_banner', '-v', 'error', '-y', '-i', 'pipe:0',
-      '-map', `0:a:${pick.n}`, '-vn', '-sn', '-dn', '-af', pick.filter,
-      '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-movflags', '+faststart'];
-    if (maxSeconds > 0) argv.push('-t', String(maxSeconds));
-    argv.push('-progress', 'pipe:1', '-nostats', '-f', 'mp4', outPath);
     const ff = spawn('ffmpeg', argv, { stdio: ['pipe', 'pipe', 'pipe'] });
     let errOut = '', buf = '', killed = false;
     ctl.kill = () => { killed = true; ac.abort(); ff.kill('SIGKILL'); };
@@ -336,42 +418,50 @@ async function processJob(cfg, args, job) {
     status(`${label}: probing…`);
     const meta = await gapi(cfg, `${DRIVE}/files/${encodeURIComponent(job.fileId)}?supportsAllDrives=true&fields=name,size`);
     const info = await probe(cfg, job.fileId);
-    const pick = pickAudio(info);
+    const langs = Array.isArray(job.langs) && job.langs.length ? job.langs : 'all';
+    const { tracks, detail } = planAudio(info, langs);
     let duration = num(info.format?.duration) || Math.max(...(info.streams || []).map((s) => num(s.duration)), 0);
     if (args.maxSeconds > 0) duration = duration ? Math.min(duration, args.maxSeconds) : args.maxSeconds;
     const sizeGB = (num(meta.size) / 1e9).toFixed(1);
-    let r = await report(cfg, job.id, { state: 'running', pct: 0, detail: pick.detail });
+    let r = await report(cfg, job.id, { state: 'running', pct: 0, detail });
     if (r?.state === 'failed') throw new Error('cancelled');
 
-    const outPath = join(tmp, `${job.fileId}.m4a`);
+    const test = args.maxSeconds > 0;
+    const outs = tracks.map((t) => join(tmp, `${job.fileId}.${t.lang}.m4a`));
     let lastPost = 0, cancelled = false, pending = null;
-    await transcode(cfg, job.fileId, pick, outPath, duration, args.maxSeconds, (frac) => {
+    await transcode(cfg, job.fileId, ffmpegArgs(tracks, outs, args.maxSeconds), duration, (frac) => {
       const el = (Date.now() - t0) / 1000;
-      const pct = Math.round(frac * 950) / 10; // 0–95 for the transcode, rest for upload
+      const pct = Math.round(frac * 950) / 10; // 0–95 for the transcode, rest for the uploads
       const eta = frac > 0.005 ? (el * (1 - frac)) / frac : undefined;
-      status(`${label}: ${pick.detail} · ${pct.toFixed(1)}% · eta ${fmtEta(eta)} · ${sizeGB} GB`);
+      status(`${label}: ${detail} · ${pct.toFixed(1)}% · eta ${fmtEta(eta)} · ${sizeGB} GB`);
       if (Date.now() - lastPost > 3000 && !pending) {
         lastPost = Date.now();
-        pending = report(cfg, job.id, { state: 'running', pct, etaSec: eta, detail: pick.detail }).then((j) => {
+        pending = report(cfg, job.id, { state: 'running', pct, etaSec: eta, detail }).then((j) => {
           pending = null;
           if (j?.state === 'failed') { cancelled = true; ctl.kill(); }
         });
       }
     }, ctl).catch((e) => { throw cancelled ? new Error('cancelled') : e; });
 
-    status(`${label}: uploading…`);
-    r = await report(cfg, job.id, { state: 'running', pct: 96, etaSec: 10, detail: pick.detail });
-    if (r?.state === 'failed') throw new Error('cancelled');
     const folder = await readyFolder(cfg);
-    const name = `${job.fileId}.en${args.maxSeconds > 0 ? '.test' : ''}.m4a`;
-    const olds = await listFiles(cfg, `name='${esc(name)}' and '${folder}' in parents and trashed=false`);
-    const audioId = await uploadResumable(cfg, outPath, name, folder);
-    for (const o of olds) {
-      if (o.id !== audioId) await gapi(cfg, `${DRIVE}/files/${o.id}?supportsAllDrives=true`, { method: 'DELETE' }).catch(() => {});
+    const audioTracks = [];
+    for (let i = 0; i < tracks.length; i++) {
+      const t = tracks[i];
+      status(`${label}: uploading ${t.label} (${i + 1}/${tracks.length})…`);
+      r = await report(cfg, job.id, { state: 'running', pct: 95 + Math.round((i / tracks.length) * 40) / 10, etaSec: 10 * (tracks.length - i), detail });
+      if (r?.state === 'failed') throw new Error('cancelled');
+      const name = sidecarName(job.fileId, t.lang, test);
+      const olds = await listFiles(cfg, `name='${esc(name)}' and '${folder}' in parents and trashed=false`);
+      const id = await uploadResumable(cfg, outs[i], name, folder);
+      for (const o of olds) {
+        if (o.id !== id) await gapi(cfg, `${DRIVE}/files/${o.id}?supportsAllDrives=true`, { method: 'DELETE' }).catch(() => {});
+      }
+      audioTracks.push({ lang: t.lang, label: t.label, id, name, kb: Math.round(statSync(outs[i]).size / 1024) });
     }
-    const kb = Math.round(statSync(outPath).size / 1024);
-    r = await report(cfg, job.id, { state: 'done', pct: 100, audioId, detail: pick.detail });
-    status(`${label}: done in ${fmtEta((Date.now() - t0) / 1000)} · ${pick.detail} · ${kb} KB → ${name} (${audioId})`, true);
+    const audioId = (audioTracks.find((t) => t.lang === 'eng') || audioTracks[0]).id;
+    r = await report(cfg, job.id, { state: 'done', pct: 100, audioId, detail, audioTracks: audioTracks.map(({ lang, label, id }) => ({ lang, label, id })) });
+    status(`${label}: done in ${fmtEta((Date.now() - t0) / 1000)} · ${detail}`, true);
+    for (const t of audioTracks) console.log(`  ${t.label}: ${t.kb} KB → ${t.name} (${t.id})`);
   } catch (e) {
     const msg = String(e?.message || e).slice(0, 160);
     if (stopping) return; // Ctrl-C: shutdown() puts the job back in the queue
