@@ -68,15 +68,12 @@ export default function HostSignIn() {
 
   return (
     <div className="nj-page tint-warm">
-      <div className="nj-wrap">
-        <header className="nj-signin-head">
-          <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, fontWeight: 600, fontSize: 15, textDecoration: 'none' }}>
-            <IconArrowLeft /> Back to home
-          </Link>
+      <header className="nj-topbar">
+        <div className="nj-wrap nj-topbar-in" style={{ maxWidth: 1120, justifyContent: 'space-between' }}>
           <Link to="/" className="nj-logo" aria-label="Nightjar home"><Logo /><span>Nightjar</span></Link>
-          <span style={{ width: 120 }} aria-hidden="true" />
-        </header>
-      </div>
+          <Link to="/" className="g-btn"><IconArrowLeft /> Back to home</Link>
+        </div>
+      </header>
       <main className="nj-center" style={{ paddingTop: 24 }}>
         <section className="nj-signin" aria-labelledby="signin-title">
           <div className="nj-signin-badge"><IconLock size={24} /></div>

@@ -21,7 +21,7 @@ function inkFor(hex: string): string {
 }
 
 function MemberRow({ m, you }: { m: Member; you: boolean }) {
-  const state = !m.online ? 'joining' : m.buffering ? 'buffering' : m.ready ? 'ready' : 'joining'
+  const state = m.buffering ? 'buffering' : m.ready ? 'ready' : 'joining'
   const pct = Math.max(4, Math.min(100, m.bufferPct || 0))
   const avatar = AVATARS.find((a) => a.id === m.avatar)
   const letter = (m.name[0] || '?').toUpperCase()
@@ -194,7 +194,7 @@ export default function RoomLobby2D({ room, code, identity, isHost, onEnter3D }:
               <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.82)' }}>{online}/8</span>
             </div>
             <ul className="nj-lms">
-              {st.members.map((m) => <MemberRow key={m.id} m={m} you={m.id === room.you} />)}
+              {st.members.filter((m) => m.online).map((m) => <MemberRow key={m.id} m={m} you={m.id === room.you} />)}
             </ul>
           </section>
 

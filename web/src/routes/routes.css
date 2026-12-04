@@ -303,3 +303,10 @@
   .nj-pq-pct { min-width: 0; }
   .nj-watch-bar .nj-muted { display: none; }
 }
+
+.nj-signin::before, .nj-hero::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 50%; max-height: 180px; z-index: -1; pointer-events: none;
+  border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0)); opacity: 0.6;
+}
+.nj-signin .nj-muted { color: rgba(255,255,255,0.8); }
