@@ -53,16 +53,21 @@
   .nj-face.is-self { margin-bottom: 38px; }
 }
 
-/* Theatre mode: faces become 12 px dots that still show who is talking. */
-[data-theatre='true'] .nj-faces { --face: 12px; gap: 8px; }
-[data-theatre='true'] .nj-faces .nj-face-disc { font-size: 0; box-shadow: none; }
-[data-theatre='true'] .nj-faces .nj-face-disc > * { display: none; }
-[data-theatre='true'] .nj-faces .nj-face-badge,
-[data-theatre='true'] .nj-faces .nj-face-ctrls,
-[data-theatre='true'] .nj-faces .nj-face-more,
-[data-theatre='true'] .nj-faces .nj-face-sound { display: none; }
-[data-theatre='true'] .nj-faces .nj-face.is-self { margin-bottom: 0; height: var(--face); }
-[data-theatre='true'] .nj-faces .nj-face.is-speaking .nj-face-disc { animation: none; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--mint); }
+/* In the watch room the webcam bubbles are pinned top-right and always show live video.
+   Mouse active (controls showing) → everyone's bubble grows; idle/theatre → they settle back to normal size. */
+.nj-face { transition: width 220ms ease, height 220ms ease; }
+.nj-player .nj-faces {
+  --face: 112px;
+  flex-wrap: wrap; align-content: flex-end; max-height: calc(100% - 140px);
+  transition: gap 220ms ease;
+}
+.nj-player[data-theatre='true'] .nj-faces { --face: 64px; gap: 12px; }
+.nj-player[data-theatre='true'] .nj-faces .nj-face-badge,
+.nj-player[data-theatre='true'] .nj-faces .nj-face-ctrls { opacity: 0; pointer-events: none; }
+.nj-player[data-theatre='true'] .nj-faces .nj-face.is-self { margin-bottom: 0; height: var(--face); }
+@media (max-width: 699px) {
+  .nj-player .nj-faces, .nj-player[data-theatre='true'] .nj-faces { --face: 44px; max-height: none; }
+}
 
 /* ---------- camera preview ---------- */
 .nj-campreview { display: flex; flex-direction: column; gap: 10px; }
