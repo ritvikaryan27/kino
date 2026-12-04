@@ -82,7 +82,7 @@ export function useCinemaSound({ me, stage, lobbyOpen, hallOpen, scan, positions
             f.acc = 0
             const s = sfx.spatial(m.x, m.z, f.x, f.z, 14)
             const z = zoneAt(LAYOUT, f)
-            if (s.volume > 0.02 && z === zoneAt(LAYOUT, m)) step(z === 'street' ? 'pave' : 'carpet', 0.12 * s.volume, s.pan)
+            if (s.volume > 0.25 && z === zoneAt(LAYOUT, m)) step(z === 'street' ? 'pave' : 'carpet', 0.12 * s.volume, s.pan)
           }
         }
         friends.set(id, f)
@@ -96,7 +96,7 @@ export function useCinemaSound({ me, stage, lobbyOpen, hallOpen, scan, positions
       sfx.setLoopVolume('murmur', zone === 'lobby' ? 0.2 : zone === 'street' ? (toFacade < 4 ? 0.07 : 0.03) : seatedish ? 0.015 : 0.05, 1.2)
       const pop = sfx.spatial(m.x, m.z, LAYOUT.snacks.x - 2, LAYOUT.snacks.z, 13)
       sfx.setLoopVolume('popcornMachine', zone === 'lobby' ? 0.03 + 0.35 * pop.volume : 0, 0.6)
-      sfx.setLoopVolume('projector', zone === 'hall' ? (seatedish ? 0.08 : 0.04) : 0, 1.5)
+      sfx.setLoopVolume('projector', st === 'fly' ? 0.22 : zone === 'hall' ? (seatedish ? 0.08 : 0.04) : 0, st === 'fly' ? 0.8 : 1.5)
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
