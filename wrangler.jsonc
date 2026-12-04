@@ -21,5 +21,7 @@
     "LIBRARY_FOLDER": "TorrANT Library",
     "READY_FOLDER": "Nightjar Ready"
   },
+  "workers_dev": true,
+  "routes": [{ "pattern": "nightjar.sidhyarth.com", "custom_domain": true }],
   "observability": { "enabled": true }
 }
