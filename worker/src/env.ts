@@ -2,6 +2,7 @@ export interface Env {
   ASSETS: Fetcher;
   ROOMS: DurableObjectNamespace;
   PREP: DurableObjectNamespace;
+  PLAN: DurableObjectNamespace;
   // vars
   DRIVE_ID: string;
   LIBRARY_FOLDER: string;
@@ -18,6 +19,8 @@ export interface Env {
   LIVEKIT_API_SECRET: string;
   /** shared secret the Mac prep helper sends as `x-prep-key` */
   PREP_KEY: string;
+  /** GIPHY API key (optional: GIF tab hides when missing) */
+  GIPHY_KEY?: string;
 }
 
 export const json = (data: unknown, init: ResponseInit = {}) =>

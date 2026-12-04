@@ -7,15 +7,19 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/v/*", "/s/*"]
+    "run_worker_first": ["/api/*", "/v/*", "/s/*", "/n/*"]
   },
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "RoomDO" },
-      { "name": "PREP", "class_name": "PrepDO" }
+      { "name": "PREP", "class_name": "PrepDO" },
+      { "name": "PLAN", "class_name": "PlanDO" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO", "PrepDO"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RoomDO", "PrepDO"] },
+    { "tag": "v2", "new_sqlite_classes": ["PlanDO"] }
+  ],
   "vars": {
     "DRIVE_ID": "0AL5QrgulXaTeUk9PVA",
     "LIBRARY_FOLDER": "TorrANT Library",

@@ -8,6 +8,8 @@ import PrepQueue from './routes/PrepQueue'
 import NotFound from './routes/NotFound'
 import LiveSharePage from './live/LiveSharePage'
 import LiveViewer from './live/LiveViewer'
+import PlannerPage from './plan/PlannerPage'
+import NightPage from './plan/NightPage'
 
 export default function App() {
   return (
@@ -21,6 +23,8 @@ export default function App() {
         <Route path="/host/live" element={<LiveSharePage />} />
         <Route path="/live/:code" element={<LiveViewer />} />
         <Route path="/r/:code" element={<Room />} />
+        <Route path="/host/plan" element={<PlannerPage />} />
+        <Route path="/n/:id" element={<NightPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

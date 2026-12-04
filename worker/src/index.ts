@@ -5,9 +5,12 @@ import { handleLibrary, handleStream, handleSubs } from './drive';
 import { handleRooms } from './rooms-api';
 import { handleLiveKit } from './livekit';
 import { handlePrep } from './prep-api';
+import { handleGifs } from './giphy';
+import { handleNights, handleNightPage } from './plan-api';
 
 export { RoomDO } from './room';
 export { PrepDO } from './prep';
+export { PlanDO } from './plan';
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -24,6 +27,9 @@ export default {
       if (p.startsWith('/api/rooms')) return await handleRooms(req, env);
       if (p.startsWith('/api/livekit')) return await handleLiveKit(req, env);
       if (p.startsWith('/api/prep')) return await handlePrep(req, env);
+      if (p.startsWith('/api/gifs')) return await handleGifs(req, env);
+      if (p.startsWith('/api/nights')) return await handleNights(req, env);
+      if (p.startsWith('/n/')) return await handleNightPage(req, env);
       if (p.startsWith('/api/')) return err(404, 'not found');
       return env.ASSETS.fetch(req);
     } catch (e) {

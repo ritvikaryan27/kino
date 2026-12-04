@@ -38,5 +38,12 @@ export function describeEvent(ev: RoomEvent, long: boolean): ToastText {
     case 'controls': return { who, text: who ? 'changed who can control the movie' : 'Controls changed', icon: 'info' }
     case 'start': return { who, text: who ? 'started the movie' : 'Starting', icon: 'play' }
     case 'end': return { who, text: who ? 'ended the movie' : 'The movie ended', icon: 'info' }
+    case 'break': return { who, text: who ? `is on a quick break${ev.detail ? ` (${ev.detail} min)` : ''}` : 'Quick break', icon: 'pause' }
+    case 'breakEnd': return { text: 'Break over — playing', icon: 'play' }
+    case 'media': return { who, text: who ? 'changed the movie' : 'Movie changed', icon: 'info' }
+    case 'lang': return { who, text: `switched audio${ev.detail ? ` to ${ev.detail}` : ''} — still in sync`, icon: 'info' }
+    case 'seat': return { who, text: `sat in ${ev.detail ?? 'a seat'}`, icon: 'person' }
+    case 'rate': return { who, text: 'rated the movie', icon: 'info' }
+    default: return { who, text: String(ev.kind), icon: 'info' }
   }
 }
