@@ -245,10 +245,15 @@ async function autoPrep(env: Env, n: Night, fileId: string): Promise<void> {
     const q = env.PREP.get(env.PREP.idFromName('queue')) as unknown as {
       enqueue(fileId: string, title: string, detail?: string, langs?: string): Promise<unknown>;
     };
-    await q.enqueue(c.fileId, c.title, `Movie night: ${n.title}`, 'all');
+    await q.enqueue(c.fileId, c.title, undefined, 'all');
   } catch (e) {
     console.error('auto-prep failed', e);
   }
+}
+
+/** public origin for links: always https except on localhost */
+export function publicOrigin(u: URL): string {
+  return /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(u.host) ? u.origin : `https://${u.host}`;
 }
 
 export async function handleNights(req: Request, env: Env): Promise<Response> {
@@ -294,7 +299,7 @@ export async function handleNights(req: Request, env: Env): Promise<Response> {
     if (m !== 'GET') return err(405, 'method');
     const n = (await p.get(id)) as Night | null;
     if (!n) return err(404, 'No such movie night');
-    return new Response(nightIcs(n, url.origin, now), {
+    return new Response(nightIcs(n, publicOrigin(url), now), {
       headers: {
         'content-type': 'text/calendar; charset=utf-8',
         'content-disposition': `attachment; filename="nightjar-${id.toLowerCase()}.ics"`,
@@ -337,6 +342,8 @@ export async function handleNights(req: Request, env: Env): Promise<Response> {
 /** serve index.html for /n/:id with og:title / og:description filled in (falls back to plain index.html) */
 export async function handleNightPage(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
+  // needs `"binding": "ASSETS"` under `assets` in wrangler.jsonc
+  if (!env.ASSETS) return err(500, 'ASSETS binding missing');
   const index = await env.ASSETS.fetch(new Request(new URL('/', req.url)));
   if (req.method !== 'GET' && req.method !== 'HEAD') return index;
   const id = decodeURIComponent(url.pathname.split('/')[2] || '').toUpperCase();
@@ -348,7 +355,7 @@ export async function handleNightPage(req: Request, env: Env): Promise<Response>
     console.error('night page lookup', e);
   }
   if (!n) return index;
-  const tags = metaTags(n, url.origin);
+  const tags = metaTags(n, publicOrigin(url));
   const pageTitle = escHtml(`${n.title} · Nightjar`);
   const out = new HTMLRewriter()
     .on('title', { element(e) { e.setInnerContent(pageTitle, { html: true }); } })
