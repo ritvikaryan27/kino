@@ -9,6 +9,8 @@ export const SEEK_LEAD_S = 0.1
 export const RELEASE_FRACTION = 0.5
 /** Sidecar audio further than this from the video (seconds) is snapped back. */
 export const AV_SNAP_S = 0.08
+/** below this the sidecar is considered on the lips */
+export const AV_NUDGE_S = 0.02
 
 /** -1 = running slow to fall back, +1 = running fast to catch up, 0 = normal speed */
 export type Nudge = -1 | 0 | 1
@@ -92,10 +94,15 @@ export interface SlaveAction {
 
 /** The audio file is a slave of the VIDEO clock: the picture is what people's eyes are locked to. */
 export function slaveAudio(i: SlaveInput): SlaveAction {
-  const off = Math.abs(i.audioTime - i.videoTime)
+  const d = i.videoTime - i.audioTime // + = audio is behind the picture
+  const off = Math.abs(d)
+  // small steady offsets (20–80 ms) are pulled in with a gentle 2% rate nudge instead of a seek
+  const want = off > AV_NUDGE_S && off <= AV_SNAP_S && !i.videoPaused
+    ? i.videoRate * (1 + Math.sign(d) * 0.02)
+    : i.videoRate
   return {
     seekTo: off > AV_SNAP_S ? i.videoTime : null,
-    rate: i.audioRate !== i.videoRate ? i.videoRate : null,
+    rate: Math.abs(i.audioRate - want) > 1e-6 ? want : null,
     play: !i.videoPaused && i.audioPaused,
     pause: i.videoPaused && !i.audioPaused,
   }
