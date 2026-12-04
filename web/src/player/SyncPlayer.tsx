@@ -85,7 +85,8 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
   // per-person audio: each browser picks its own language track; the picture stays shared
   const [langPref, setLangPref] = useState<string | null>(() => readLangPref(state?.code))
   const audios = src?.audios ?? []
-  const track = pickAudio(audios, langPref)
+  // the room code isn't known until welcome: fall back to the saved choice for this room
+  const track = pickAudio(audios, langPref ?? readLangPref(state?.code))
   const audioUrl = track?.url ?? src?.audioUrl
   const hasSidecar = !!audioUrl
 
@@ -344,7 +345,7 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
   const onAudioError = () => {
     const latest = roomRef.current.state?.media
     if (!latest || !src || latest.fileId !== src.fileId) return
-    const fresh = pickAudio(latest.audios, langPref)?.url ?? latest.audioUrl
+    const fresh = pickAudio(latest.audios, langPref ?? readLangPref(roomRef.current.state?.code))?.url ?? latest.audioUrl
     if (fresh && fresh !== audioUrl) setSrc(srcOf(latest))
   }
   const chooseLang = (lang: string) => {
