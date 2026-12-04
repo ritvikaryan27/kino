@@ -6,6 +6,8 @@ export const FUNNY_WINDOW_S = 120
 
 export interface Wrapped {
   durationSec: number
+  /** how far the room actually got (s) */
+  watchedSec: number
   totalReactions: number
   funniest: { atSec: number; count: number } | null
   topReactor: { id: string; name: string; color: string; count: number; favKind: string } | null
@@ -64,8 +66,10 @@ export function computeWrapped(state: RoomState | null, reactions: Reaction[]): 
     topReactor = { id: top.key, name: m?.name || top.items[0]!.name, color: m?.color || '#B8A6D9', count: top.count, favKind: fav.key }
   }
   const gif = topBy(reactions.filter((r) => r.kind === 'gif' && r.gif), (r) => r.gif!.title || r.gif!.id)
+  const watchedSec = Math.max(maxPos, state?.playback.pos || 0)
   return {
     durationSec,
+    watchedSec: Math.min(watchedSec, durationSec || watchedSec),
     totalReactions: reactions.length,
     funniest: funniestMoment(reactions),
     topReactor,

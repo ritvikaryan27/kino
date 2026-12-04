@@ -77,7 +77,7 @@ export default function AfterCredits({ room, isHost }: AfterCreditsProps) {
     } catch { flash('Could not make the image') }
   }
   async function shareCard() {
-    const text = `Nightjar Wrapped · ${title}: ${fmtDur(wrapped.durationSec)} together, ${wrapped.totalReactions} reactions${group.avg ? `, group score ${group.avg}★` : ''}. ${location.origin}`
+    const text = `Nightjar Wrapped · ${title}: ${fmtDur(wrapped.watchedSec)} together, ${wrapped.totalReactions} reactions${group.avg ? `, group score ${group.avg}★` : ''}. ${location.origin}`
     try {
       if (cardRef.current && navigator.share && navigator.canShare) {
         const blob = await toBlob(cardRef.current, imgOpts)
@@ -169,7 +169,7 @@ export default function AfterCredits({ room, isHost }: AfterCreditsProps) {
                 {wrapped.members.slice(0, 8).map((m) => <Face key={m.id} name={m.name} color={m.color} size={34} />)}
               </div>
               <div className="tiles">
-                <div className="lg-tile"><div className="big">{fmtDur(wrapped.durationSec)}</div><div className="k">together, in sync</div></div>
+                <div className="lg-tile"><div className="big">{fmtDur(wrapped.watchedSec)}</div><div className="k">together, in sync</div></div>
                 <div className="lg-tile"><div className="big">{wrapped.totalReactions}</div><div className="k">reactions sent</div></div>
               </div>
               <div className="lg-tile" style={{ marginTop: 10 }}>
