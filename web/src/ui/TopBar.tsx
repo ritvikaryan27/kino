@@ -39,6 +39,7 @@ export default function TopBar({ search, onSearch, prepCount }: TopBarProps) {
   const count = prepCount ?? polled
   const inputRef = useRef<HTMLInputElement>(null)
   const [local, setLocal] = useState('')
+  const [menu, setMenu] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -61,6 +62,7 @@ export default function TopBar({ search, onSearch, prepCount }: TopBarProps) {
         <Link to="/host/library" className="nj-logo"><Logo /><span>Nightjar</span></Link>
         <nav aria-label="Host" className="nj-tabs">
           {tab('/host/library', 'Library')}
+          {tab('/host/plan', 'Plan')}
           {tab('/host/live', 'Live Share')}
           {tab('/host/prep', 'Prep', count > 0 ? <span className="nj-count" aria-label={`${count} running`}>{count}</span> : null)}
         </nav>
@@ -84,9 +86,16 @@ export default function TopBar({ search, onSearch, prepCount }: TopBarProps) {
           />
           <kbd aria-hidden="true">&#8984;K</kbd>
         </form>
-        <button type="button" className="nj-ghost" onClick={async () => { await signOut(); nav('/') }}>
-          <IconLogout size={16} /> Sign out
-        </button>
+        <div className="nj-acct">
+          <button type="button" className="nj-acct-btn" aria-label="Host account" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>H</button>
+          {menu && (
+            <div className="glass dark nj-acct-menu" role="menu">
+              <button type="button" role="menuitem" className="g-btn" onClick={async () => { await signOut(); nav('/') }}>
+                <IconLogout size={16} /> Sign out
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )
