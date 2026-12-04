@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: replace /PATH/TO/nightjar, copy to ~/Library/LaunchAgents/, then
+     launchctl load ~/Library/LaunchAgents/com.nightjar.prep.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.nightjar.prep</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/node</string>
+    <string>/PATH/TO/nightjar/tools/prep.mjs</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/PATH/TO/nightjar</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/tmp/nightjar-prep.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/nightjar-prep.log</string>
+</dict>
+</plist>
