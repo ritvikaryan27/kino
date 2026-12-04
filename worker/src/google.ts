@@ -116,7 +116,7 @@ export async function listReady(env: Env): Promise<DriveFile[]> {
   return (await listChildren(env, [id])).filter((f) => f.mimeType !== FOLDER_MIME);
 }
 
-/** A file in "Nightjar Ready" by exact name, e.g. `<fileId>.en.m4a`. */
+/** A file in "Nightjar Ready" by exact name, e.g. `<fileId>.eng.m4a` (legacy `<fileId>.en.m4a`). */
 export async function findReadyFile(env: Env, name: string): Promise<DriveFile | null> {
   const id = await findFolder(env, env.READY_FOLDER);
   if (!id) return null;

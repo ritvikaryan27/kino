@@ -1,0 +1,35 @@
+/* Nightjar Pack — emoji + grid */
+.nj-emo { display: inline-block; vertical-align: middle; overflow: visible; flex: none; }
+.nj-emo-missing { font-family: var(--font-mono, monospace); opacity: 0.8; }
+
+@keyframes njEmoBounce { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7%) } }
+@keyframes njEmoWiggle { 0%, 100% { transform: rotate(0deg) } 25% { transform: rotate(-7deg) } 75% { transform: rotate(7deg) } }
+@keyframes njEmoShake { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-2%) } 40%, 80% { transform: translateX(2%) } }
+@keyframes njEmoPulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.08) } }
+.nj-emo-bounce { animation: njEmoBounce 1.4s ease-in-out infinite; }
+.nj-emo-wiggle { animation: njEmoWiggle 1.8s ease-in-out infinite; transform-origin: 50% 80%; }
+.nj-emo-shake { animation: njEmoShake 0.7s linear infinite; }
+.nj-emo-pulse { animation: njEmoPulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nj-emo-bounce, .nj-emo-wiggle, .nj-emo-shake, .nj-emo-pulse { animation: none; }
+}
+
+.nj-emo-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.nj-emo-cell {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1; min-width: 44px; padding: 4px; border-radius: 14px;
+  border: 1px solid transparent; background: transparent; cursor: pointer; color: inherit;
+  transition: background 0.12s, border-color 0.12s, transform 0.12s;
+}
+.nj-emo-cell:hover, .nj-emo-cell:focus-visible {
+  background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.nj-emo-cell:active { transform: scale(0.94); }
+.nj-emo-cell::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  padding: 3px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none; z-index: 5;
+  background: rgba(13, 11, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.18);
+  font: 600 11px var(--font-mono, monospace); color: #fff; opacity: 0; transition: opacity 0.12s;
+}
+.nj-emo-cell:hover::after, .nj-emo-cell:focus-visible::after { opacity: 1; }

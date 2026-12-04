@@ -84,3 +84,82 @@ describe('helpers', () => {
     expect(fmtEta(65)).toBe('1m05s');
   });
 });
+
+// ---------------------------------------------------------------- v2: every language
+// @ts-ignore plain ESM helper, no types
+import { planAudio, normLang, langName, sidecarName, ffmpegArgs } from './prep.mjs';
+
+describe('planAudio (v2, every language)', () => {
+  it('Casino Royale-like: hevc + AC3 hin (default) + E-AC3 eng at +7 ms + PGS subs → eng then hin', () => {
+    const probe = { streams: [v(), a(1, 'ac3', 'hin', 6, '0.000000', { disposition: { default: 1 } }), a(2, 'eac3', 'eng', 6, '0.007000'), pgs(3), pgs(4)] };
+    const { tracks, detail } = planAudio(probe);
+    expect(tracks.map((t: any) => [t.lang, t.label, t.n])).toEqual([['eng', 'English', 1], ['hin', 'Hindi', 0]]);
+    expect(tracks[0].filter).toBe('asetpts=PTS-STARTPTS,adelay=7:all=1');
+    expect(tracks[1].filter).toBe('asetpts=PTS-STARTPTS');
+    expect(detail).toBe('English E-AC3 5.1, Hindi AC3 5.1 → AAC stereo');
+  });
+
+  it('per language keeps most channels; skips commentary and audio description', () => {
+    const probe = {
+      streams: [
+        v('0.042000'),
+        a(1, 'ac3', 'eng', 2, '0.042000', { tags: { title: "Director's Commentary" } }),
+        a(2, 'truehd', 'eng', 8, '0.000000', { tags: { title: 'TrueHD Atmos 7.1' } }),
+        a(3, 'ac3', 'eng', 6, '0.000000', { disposition: { default: 1 } }),
+        a(4, 'ac3', 'hin', 2, '0.042000', { disposition: { visual_impaired: 1 } }),
+        a(5, 'ac3', 'spa', 2, '0.042000', { tags: { title: 'Audio Description' } }),
+        a(6, 'dts', 'hi', 6, '0.042000'),
+        a(7, 'ac3', 'fra', 6, '0.042000'),
+        a(8, 'ac3', 'fre', 2, '0.042000'),
+        a(9, 'ac3', 'tam', 6, '0.042000'),
+      ],
+    };
+    const { tracks } = planAudio(probe);
+    expect(tracks.map((t: any) => [t.lang, t.n])).toEqual([['eng', 1], ['hin', 5], ['fre', 6], ['tam', 8]]);
+    expect(tracks[0].offsetSec).toBeCloseTo(-0.042, 6);
+    expect(tracks[1].offsetSec).toBe(0);
+  });
+
+  it("untagged tracks take the default track's language; all-untagged → 'und' (Original)", () => {
+    const p = planAudio({ streams: [v(), a(1, 'ac3', 'hin', 6, '0', { disposition: { default: 1 } }), a(2, 'ac3', 'und', 2), a(3, 'eac3', 'eng', 6)] });
+    expect(p.tracks.map((t: any) => [t.lang, t.n])).toEqual([['eng', 2], ['hin', 0]]);
+    const q = planAudio({ streams: [v(), { codec_type: 'audio', codec_name: 'dts', channels: 6, start_time: '0' }] });
+    expect(q.tracks.map((t: any) => [t.lang, t.label])).toEqual([['und', 'Original']]);
+  });
+
+  it('langs filter: only the asked-for languages; none present → error naming what exists', () => {
+    const probe = { streams: [v(), a(1, 'ac3', 'hin', 6), a(2, 'eac3', 'eng', 6)] };
+    expect(planAudio(probe, ['hi']).tracks.map((t: any) => t.lang)).toEqual(['hin']);
+    expect(planAudio(probe, ['eng', 'hin']).detail).toBe('English E-AC3 5.1, Hindi AC3 5.1 → AAC stereo');
+    expect(() => planAudio(probe, ['tam'])).toThrow('no Tamil audio (file has hin, eng)');
+  });
+
+  it('only commentary → falls back to the first track', () => {
+    const p = planAudio({ streams: [v(), a(1, 'ac3', 'eng', 2, '0', { tags: { title: 'Commentary' } })] });
+    expect(p.tracks.map((t: any) => t.n)).toEqual([0]);
+  });
+});
+
+describe('v2 helpers', () => {
+  it('normLang + langName', () => {
+    expect(['en', 'ENG', 'hi', 'fra', 'fre', 'deu', 'pt-BR', '', 'und', 'zxx', 'swa'].map(normLang)).toEqual(['eng', 'eng', 'hin', 'fre', 'fre', 'ger', 'por', 'und', 'und', 'und', 'swa']);
+    expect(['kan', 'mal', 'jpn', 'kor', 'swa'].map(langName)).toEqual(['Kannada', 'Malayalam', 'Japanese', 'Korean', 'SWA']);
+  });
+  it('sidecarName', () => {
+    expect(sidecarName('abc', 'hin')).toBe('abc.hin.m4a');
+    expect(sidecarName('abc', 'eng', true)).toBe('abc.eng.test.m4a');
+  });
+  it('ffmpegArgs: one input pass, one AAC output per language', () => {
+    const { tracks } = planAudio({ streams: [v(), a(1, 'ac3', 'hin', 6, '0', { disposition: { default: 1 } }), a(2, 'eac3', 'eng', 6, '0.007')] });
+    const argv = ffmpegArgs(tracks, ['/t/x.eng.m4a', '/t/x.hin.m4a'], 60);
+    expect(argv.filter((x: string) => x === '-i')).toHaveLength(1);
+    expect(argv.slice(0, 9)).toEqual(['-hide_banner', '-v', 'error', '-y', '-progress', 'pipe:1', '-nostats', '-i', 'pipe:0']);
+    const out = ['-vn', '-sn', '-dn', '-af'];
+    const enc = ['-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-movflags', '+faststart', '-t', '60', '-f', 'mp4'];
+    expect(argv.slice(9)).toEqual([
+      '-map', '0:a:1', ...out, 'asetpts=PTS-STARTPTS,adelay=7:all=1', ...enc, '/t/x.eng.m4a',
+      '-map', '0:a:0', ...out, 'asetpts=PTS-STARTPTS', ...enc, '/t/x.hin.m4a',
+    ]);
+    expect(ffmpegArgs(tracks.slice(0, 1), ['/o.m4a'])).not.toContain('-t');
+  });
+});
