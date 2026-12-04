@@ -1,0 +1,107 @@
+/* Nightjar v2 — Direction A "Liquid Glass".
+   Reusable recipe: .glass (card), .glass.cap (capsule), .glass.dark (text-heavy), .g-btn / .g-primary (buttons),
+   and the blurred colour field behind every .nj-page (tint with .tint-* on the page). */
+:root {
+  --g-fill: rgba(255, 255, 255, 0.10);
+  --g-tint: rgba(20, 16, 30, 0.35);
+  --g-tint-dark: rgba(20, 16, 30, 0.45);
+  --g-line: 1px solid rgba(255, 255, 255, 0.22);
+  --g-blur: blur(28px) saturate(180%);
+  --g-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 18px 50px rgba(0, 0, 0, 0.35);
+  --g-radius: 28px;
+  --g-text-2: rgba(255, 255, 255, 0.82);
+  --g-text-3: rgba(255, 255, 255, 0.7);
+  /* colour field (default: indigo / magenta / coral / teal) */
+  --b1: #3A2BD8; --b2: #D6339A; --b3: #FF6B5A; --b4: #12A5A0; --b5: #6B2FD1; --b6: #FFC48A;
+}
+
+/* ---------- colour field ---------- */
+.nj-page { position: relative; isolation: isolate; background: #0D0B14; }
+.nj-page::before {
+  content: ""; position: fixed; inset: -12%; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(closest-side, var(--b1), transparent) 8% 12% / 52% 62% no-repeat,
+    radial-gradient(closest-side, var(--b2), transparent) 94% 8% / 48% 60% no-repeat,
+    radial-gradient(closest-side, var(--b3), transparent) 76% 96% / 52% 62% no-repeat,
+    radial-gradient(closest-side, var(--b4), transparent) 10% 98% / 46% 58% no-repeat,
+    radial-gradient(closest-side, var(--b5), transparent) 48% 50% / 40% 40% no-repeat,
+    radial-gradient(closest-side, var(--b6), transparent) 58% 2% / 22% 24% no-repeat;
+  filter: blur(60px); opacity: 0.92;
+  animation: gDrift 26s ease-in-out infinite;
+}
+.nj-page::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgba(13, 11, 20, 0) 35%, rgba(8, 6, 14, 0.6) 100%);
+}
+@keyframes gDrift { 50% { transform: translate3d(-2%, 1.5%, 0) scale(1.04); } }
+.tint-emerald { --b1: #0E6B4A; --b2: #8A2A55; --b3: #FF6B5A; --b4: #173A7A; --b5: #1B5E5A; --b6: #E9C46A; }
+.tint-night   { --b1: #1E3FB8; --b2: #6B2FD1; --b3: #D6339A; --b4: #12A5A0; --b5: #3A2B7A; --b6: #FFC48A; }
+.tint-warm    { --b1: #6B2FD1; --b2: #FF6B5A; --b3: #FFB547; --b4: #D6339A; --b5: #3A2BD8; --b6: #FFE3C4; }
+.tint-dim::before { opacity: 0.55; }
+
+/* ---------- glass surfaces ---------- */
+.glass {
+  position: relative; isolation: isolate;
+  background: linear-gradient(var(--g-fill), var(--g-fill)), var(--g-tint);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  border: var(--g-line); box-shadow: var(--g-shadow); border-radius: var(--g-radius);
+  color: #fff;
+}
+.glass.dark { background: linear-gradient(var(--g-fill), var(--g-fill)), var(--g-tint-dark); }
+.glass.cap { border-radius: 999px; }
+.glass.xl { border-radius: 40px; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.08), 0 30px 80px rgba(0,0,0,.45); }
+/* specular highlight: top half, white .28 → 0 */
+.glass::before, .g-spec::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 50%; max-height: 180px; z-index: -1; pointer-events: none;
+  border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0));
+  opacity: 0.6;
+}
+/* inset well inside a glass card */
+.g-well { border-radius: 24px; background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.14); }
+
+/* ---------- buttons ---------- */
+.g-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.26); background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); color: #fff; font-weight: 600; font-size: 15px;
+  cursor: pointer; text-decoration: none; white-space: nowrap;
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  transition: background .15s ease, transform .15s ease;
+}
+.g-btn:hover { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.g-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.g-btn.round { width: 44px; padding: 0; }
+.g-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 28px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); background: var(--coral); color: var(--coral-ink);
+  font-weight: 600; font-size: 17px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 12px 30px rgba(255, 107, 90, 0.45);
+  transition: background .15s ease;
+}
+.g-primary:hover { background: #FF7D6E; color: var(--coral-ink); }
+.g-primary:disabled { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); cursor: not-allowed; }
+
+/* small status pills */
+.g-pill { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.20); font-size: 13px; font-weight: 600; color: var(--g-text-2); }
+.g-pill.coral { background: rgba(255, 107, 90, 0.18); border-color: rgba(255, 107, 90, 0.45); color: #FFB3AA; }
+.g-pill.mint { background: rgba(79, 214, 165, 0.16); border-color: rgba(79, 214, 165, 0.5); color: #7FF0C6; }
+.g-pill.amber { background: rgba(255, 181, 71, 0.14); border-color: rgba(255, 181, 71, 0.45); color: #FFC870; }
+.g-glow { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; flex: none; }
+
+/* ---------- the cinema → glass hand-off ---------- */
+@keyframes gEnter {
+  from { opacity: 0; transform: scale(1.04); filter: blur(12px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.g-enter { animation: gEnter 900ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes gFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.g-fade { animation: gFadeUp 420ms ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nj-page::before, .g-fade { animation: none; }
+  .g-enter { animation-duration: 1ms; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgba(28, 22, 42, 0.92); }
+}

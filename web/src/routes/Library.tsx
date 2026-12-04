@@ -20,44 +20,50 @@ function Hero({ item }: { item: LibraryItem }) {
   const f = parseFileName(item.name, item.quality)
   const ready = item.status === 'ready'
   const line = [
-    item.kind === 'show' ? itemSub(item) : item.year,
+    item.kind === 'show' ? itemSub(item) : '',
     meta?.runtimeMin ? fmtDur(meta.runtimeMin * 60) : '',
     meta?.scores?.imdb ? `IMDb ${meta.scores.imdb}` : '',
-    fmtBytes(item.size),
-    [f.codec, f.bit10 ? '10-bit' : ''].filter(Boolean).join(' '),
+    meta?.scores?.rt ? `RT ${meta.scores.rt}` : '',
+    [f.resolution, f.codec].filter(Boolean).join(' '),
   ].filter(Boolean).join(' · ')
+  const langs = item.audioTracks || []
+  const to = `/host/title/${encodeURIComponent(item.id)}`
   return (
-    <section className="nj-hero" aria-labelledby="hero-title" style={{ background: d.bg }}>
-      <div className="nj-hero-text">
-        <p style={{ color: d.fg, opacity: 0.85 }}>
-          <span>Last added · {timeAgo(item.modified)}</span>
-          <span className="nj-pill" style={{ color: ready ? 'var(--mint)' : 'var(--amber)' }}>
-            <span className={`nj-dot ${ready ? 'mint' : 'amber'}`} style={{ width: 7, height: 7 }} />{ready ? 'Ready' : 'Needs prep'}
-          </span>
-        </p>
-        <h1 id="hero-title" style={{ color: d.fg }}>
-          {item.title} {item.year ? <span>({item.year})</span> : null}
-        </h1>
-        <p className="nj-hero-line" style={{ color: d.fg }}>{line}</p>
-        <div className="nj-hero-actions">
-          <Link to={`/host/title/${encodeURIComponent(item.id)}`} className="nj-btn">
-            <IconPlay /> {ready ? 'Start a room' : 'Make it playable'}
-          </Link>
-          <Link to={`/host/title/${encodeURIComponent(item.id)}`} className="nj-ghost" style={{ background: 'transparent', borderColor: 'rgba(238,246,230,0.3)', color: d.fg, minHeight: 48 }}>Details</Link>
-        </div>
-      </div>
-      <div className="nj-hero-art" aria-hidden="true">
-        {meta?.poster ? (
-          <img src={meta.poster} alt="" />
-        ) : (
+    <section className="glass nj-lhero g-fade" aria-labelledby="hero-title" style={{ borderRadius: 36 }}>
+      <Link to={to} className="nj-lhero-poster" aria-label={`Poster: ${item.title}`} style={{ background: d.bg, color: d.fg }}>
+        {meta?.poster ? <img src={meta.poster} alt="" /> : (
           <>
-            <div style={{ position: 'absolute', right: -40, top: '50%', width: 360, height: 360, marginTop: -180, borderRadius: 999, background: d.deep }} />
-            <div style={{ position: 'absolute', right: 110, top: '50%', width: 170, height: 170, marginTop: -85, borderRadius: 999, background: d.fg }} />
-            <div style={{ position: 'absolute', right: 150, top: '50%', width: 90, height: 90, marginTop: -45, borderRadius: 999, background: d.bg }} />
+            <span aria-hidden="true" className="ring" style={{ borderColor: d.fg }} />
+            <span aria-hidden="true" className="w">{backdropWord(item.title)}</span>
+            <span aria-hidden="true" className="y">{item.year || ''}</span>
           </>
         )}
-        <span className="nj-hero-word" style={{ color: d.deep }}>{backdropWord(item.title)}</span>
+      </Link>
+      <div className="nj-lhero-text">
+        <p className="nj-lhero-kick"><span>Last added · {timeAgo(item.modified)}</span><span aria-hidden="true">·</span><span>{item.kind === 'show' ? 'Show' : 'Movie'}</span></p>
+        <h1 id="hero-title">{item.title} {item.year ? <span>({item.year})</span> : null}</h1>
+        {line && <p className="nj-lhero-line">{line}</p>}
+        <div className="nj-lhero-pills">
+          <span className={`g-pill ${ready ? 'mint' : 'amber'}`}><span className="g-glow" />{ready ? 'Ready' : 'Needs prep'}</span>
+          {langs.slice(0, 4).map((a) => <span key={a.lang} className="g-pill">{a.label}</span>)}
+          {langs.length > 4 && <span className="g-pill">+{langs.length - 4} more</span>}
+          {item.subs && item.subs.length > 0 && <span className="g-pill">Subtitles {item.subs.map((x) => x.label).slice(0, 2).join(', ')}</span>}
+        </div>
+        {meta?.synopsis && <p className="nj-lhero-syn">{meta.synopsis}</p>}
+        <div className="nj-hero-actions">
+          <Link to={to} className="g-primary"><IconPlay /> {ready ? 'Start a room' : 'Make it playable'}</Link>
+          <Link to={to} className="g-btn" style={{ minHeight: 52, padding: '0 22px' }}>Details</Link>
+        </div>
       </div>
+      <aside aria-label="File" className="g-well nj-lhero-file">
+        <div className="k">From HL Cloud</div>
+        <div className="n">{item.name}</div>
+        <dl>
+          <dt>Size</dt><dd>{fmtBytes(item.size)}</dd>
+          {langs.length > 0 && <><dt>Audio</dt><dd>{langs.length} language{langs.length === 1 ? '' : 's'}</dd></>}
+          <dt>Streams</dt><dd>Original, untouched</dd>
+        </dl>
+      </aside>
     </section>
   )
 }
@@ -102,6 +108,8 @@ export default function Library() {
 
   const newest = useMemo(() => (items || []).slice().sort((a, b) => b.modified.localeCompare(a.modified))[0], [items])
 
+  const readyTonight = useMemo(() => (items || []).filter((i) => i.status === 'ready').sort((a, b) => b.modified.localeCompare(a.modified)).slice(0, 10), [items])
+
   const counts = useMemo(() => {
     const all = items || []
     return {
@@ -128,12 +136,12 @@ export default function Library() {
   const chip = (f: Filter, label: string, dot?: 'mint' | 'amber') => (
     <button type="button" className="nj-chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
       {dot && <span className={`nj-dot ${dot}`} />}
-      {label}{filter === f ? ` · ${counts[f]}` : ''}
+      {label}<span className="nj-chip-n">{counts[f]}</span>
     </button>
   )
 
   return (
-    <div className="nj-page">
+    <div className="nj-page tint-emerald">
       <TopBar search={q} onSearch={(v) => setParams(v ? { q: v } : {}, { replace: true })} />
       <main className="nj-wrap" style={{ paddingTop: 24, paddingBottom: 48 }}>
         {error && !items ? (
@@ -148,6 +156,20 @@ export default function Library() {
             {newest && !q && <Hero item={newest} />}
             {error && items && (
               <p className="nj-inline-err" role="alert">Couldn't refresh from HL Cloud. Showing the last list. <button type="button" className="nj-link" onClick={() => load(true)}>Retry</button></p>
+            )}
+
+            {!q && filter === 'all' && readyTonight.length > 1 && (
+              <section aria-labelledby="ready-h" className="nj-ready">
+                <div className="nj-sec-head">
+                  <h2 id="ready-h" className="nj-sec-h2">Ready tonight</h2>
+                  <span className="nj-muted" style={{ fontSize: 14 }}>Plays now, no prep needed</span>
+                  <div className="nj-spacer" />
+                  <button type="button" className="nj-link" style={{ minHeight: 0 }} onClick={() => setFilter('ready')}>See all</button>
+                </div>
+                <ul className="nj-ready-row">
+                  {readyTonight.map((it) => <li key={it.id}><PosterCard item={it} /></li>)}
+                </ul>
+              </section>
             )}
 
             <div className="nj-lib-tools">
@@ -173,7 +195,10 @@ export default function Library() {
               </div>
             </div>
 
-            <h2 className="nj-sr">{q ? `Results for ${q}` : 'All titles'}</h2>
+            <div className="nj-sec-head" style={{ marginTop: 28 }}>
+              <h2 className="nj-sec-h2">{q ? `Results for "${q}"` : 'Everything'}</h2>
+              {items && <span className="nj-muted" style={{ fontSize: 14 }}>{shown.length} title{shown.length === 1 ? '' : 's'} on HL Cloud</span>}
+            </div>
             {loading && !items ? (
               <ul className="nj-grid" aria-busy="true" aria-label="Loading titles">
                 {Array.from({ length: 12 }, (_, i) => <li key={i}><div className="nj-skel" /></li>)}

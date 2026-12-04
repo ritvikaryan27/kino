@@ -68,7 +68,7 @@ export default function PrepQueue() {
   const helper = data?.helper
 
   return (
-    <div className="nj-page">
+    <div className="nj-page tint-night">
       <TopBar prepCount={running + queued.length} />
       <main className="nj-wrap" style={{ paddingTop: 28, paddingBottom: 48 }}>
         <div className="nj-pq-head">

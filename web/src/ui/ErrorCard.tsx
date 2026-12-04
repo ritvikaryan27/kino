@@ -44,10 +44,12 @@ export default function ErrorCard({ kind = 'generic', context, title, body, chil
 export function ErrorPage(props: ErrorCardProps) {
   return (
     <div className="nj-page">
-      <header className="nj-wrap" style={{ height: 64, display: 'flex', alignItems: 'center' }}>
-        <Link to="/" className="nj-logo" aria-label="Nightjar home"><Logo /><span>Nightjar</span></Link>
+      <header className="nj-topbar">
+        <div className="nj-wrap nj-topbar-in" style={{ maxWidth: 1120 }}>
+          <Link to="/" className="nj-logo" aria-label="Nightjar home"><Logo /><span>Nightjar</span></Link>
+        </div>
       </header>
-      <main className="nj-center"><ErrorCard asPage {...props} /></main>
+      <main className="nj-center"><div className="g-fade" style={{ width: '100%', display: 'flex', justifyContent: 'center' }}><ErrorCard asPage {...props} /></div></main>
     </div>
   )
 }
