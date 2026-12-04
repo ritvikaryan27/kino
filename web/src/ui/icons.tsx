@@ -42,11 +42,14 @@ export const IconPause = ({ size = 14 }: P) => <I size={size}><path d="M8 5v14M1
 export const IconLogout = ({ size }: P) => <I size={size}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="m10 16-4-4 4-4" /><path d="M6 12h10" /></I>
 export const IconSpark = ({ size }: P) => <I size={size} sw={1.8}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" /></I>
 
-export function Logo({ size = 28 }: { size?: number }) {
+export function Logo({ size = 36 }: { size?: number }) {
+  const inner = Math.round(size * 0.6)
   return (
-    <svg width={size} height={size} viewBox="0 0 30 30" aria-hidden="true">
-      <path d="M19 3.5a11 11 0 1 0 7.5 18.6A9 9 0 0 1 19 3.5z" fill="#FF6B5A" />
-      <path d="M6.5 16.5c2.6-2 5-2 7 .2c2-2.2 4.4-2.2 7-.2" fill="none" stroke="#F3EFF8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span className="nj-mark" aria-hidden="true" style={{ width: size, height: size }}>
+      <svg width={inner} height={inner} viewBox="0 0 24 24" fill="none" stroke="#1A0B08" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2.5 14c3.2-.4 5.6-2.4 9.5-2.4s6.3 2 9.5 2.4" /><path d="M7 13.2c1.2-3 3-4.6 5-4.6s3.8 1.6 5 4.6" />
+        <circle cx="12" cy="11.2" r="0.9" fill="#1A0B08" /><path d="M17.2 3.6a2.8 2.8 0 1 0 2.4 4.6 3.4 3.4 0 0 1-2.4-4.6z" />
+      </svg>
+    </span>
   )
 }

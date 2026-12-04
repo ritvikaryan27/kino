@@ -3,7 +3,35 @@ import { err, json, type Env } from './env';
 import { isHost } from './auth';
 import { signMediaUrl } from './sign';
 import { CODE_RE, randomCode } from './words';
-import { SYNC, type CreateRoomReq, type CreateRoomRes, type Media } from '../../shared/protocol.ts';
+import { SYNC, type AudioTrack, type CreateRoomReq, type CreateRoomRes, type Media } from '../../shared/protocol.ts';
+
+export const AUDIO_TRACKS_MAX = 8;
+const LANG_RE = /^[A-Za-z0-9_-]{1,8}$/;
+
+/** audioTracks from a request body: undefined when absent, null when malformed */
+export function readAudioTracks(v: unknown): AudioTrack[] | undefined | null {
+  if (v === undefined || v === null) return undefined;
+  if (!Array.isArray(v) || v.length > AUDIO_TRACKS_MAX) return null;
+  const out: AudioTrack[] = [];
+  for (const t of v) {
+    if (!t || typeof t !== 'object') return null;
+    const { lang, label, id } = t as Record<string, unknown>;
+    if (typeof lang !== 'string' || !LANG_RE.test(lang)) return null;
+    if (typeof id !== 'string' || !id || id.length > 200) return null;
+    if (label !== undefined && (typeof label !== 'string' || label.length > 60)) return null;
+    out.push({ lang, label: (typeof label === 'string' && label.trim()) || lang, id });
+  }
+  return out;
+}
+
+/** Sign every audio track; the default (audioUrl) is the 'eng' track, else the first. */
+export async function mintAudios(
+  tracks: readonly AudioTrack[], sign: (id: string) => Promise<string>,
+): Promise<{ audios: NonNullable<Media['audios']>; defaultUrl?: string }> {
+  const audios = await Promise.all(tracks.map(async (t) => ({ lang: t.lang, label: t.label, url: await sign(t.id) })));
+  const def = audios.find((a) => a.lang === 'eng') ?? audios[0];
+  return { audios, ...(def ? { defaultUrl: def.url } : {}) };
+}
 
 const stubFor = (env: Env, code: string) => env.ROOMS.get(env.ROOMS.idFromName(code));
 
@@ -17,6 +45,8 @@ async function readCreateReq(req: Request): Promise<CreateRoomReq | null> {
   if (typeof b.title !== 'string' || !b.title.trim() || b.title.length > 300) return null;
   if (!optNum(b.year) || !optNum(b.durationSec)) return null;
   if (!optStr(b.audioId, 200) || !optStr(b.subsId, 200) || !optStr(b.subsLabel, 100)) return null;
+  const audioTracks = readAudioTracks(b.audioTracks);
+  if (audioTracks === null) return null;
   return {
     fileId: b.fileId,
     title: b.title.trim(),
@@ -25,6 +55,7 @@ async function readCreateReq(req: Request): Promise<CreateRoomReq | null> {
     ...(b.audioId ? { audioId: b.audioId } : {}),
     ...(b.subsId ? { subsId: b.subsId } : {}),
     ...(b.subsLabel ? { subsLabel: b.subsLabel } : {}),
+    ...(audioTracks && audioTracks.length ? { audioTracks } : {}),
   };
 }
 
@@ -37,6 +68,11 @@ async function mintMedia(env: Env, r: CreateRoomReq, code: string, expiresAt: nu
   if (r.year !== undefined) media.year = r.year;
   if (r.durationSec !== undefined) media.durationSec = r.durationSec;
   if (r.audioId) media.audioUrl = await signMediaUrl(env, 'v', r.audioId, code, expiresAt);
+  if (r.audioTracks?.length) {
+    const { audios, defaultUrl } = await mintAudios(r.audioTracks, (id) => signMediaUrl(env, 'v', id, code, expiresAt));
+    media.audios = audios;
+    if (!r.audioId && defaultUrl) media.audioUrl = defaultUrl;
+  }
   if (r.subsId) {
     media.subsUrl = await signMediaUrl(env, 's', r.subsId, code, expiresAt);
     if (r.subsLabel) media.subsLabel = r.subsLabel;

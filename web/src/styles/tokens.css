@@ -1,3 +1,4 @@
+@import './glass.css';
 /* Velvet theme — Nightjar design tokens (from the approved mockups) */
 :root {
   --ink: #0D0B14;
@@ -13,10 +14,10 @@
   --amber: #FFB547;
   --mint: #4FD6A5;
   --danger: #FF6B5A;
-  --radius: 14px;
+  --radius: 28px;
   --radius-pill: 999px;
   --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-body: 'Figtree', system-ui, sans-serif;
+  --font-body: 'Inter', 'Figtree', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --topbar-h: 64px;
   color-scheme: dark;

@@ -14,10 +14,12 @@ export default function RoomJoin({ code, info, onJoin }: { code: string; info: R
   const trimmed = name.trim().slice(0, 24)
 
   return (
-    <div className="nj-page">
-      <header className="nj-wrap nj-join-head">
+    <div className="nj-page tint-warm">
+      <header className="nj-topbar">
+        <div className="nj-wrap nj-topbar-in" style={{ maxWidth: 960, justifyContent: 'space-between' }}>
         <span className="nj-logo"><Logo /><span>Nightjar</span></span>
         <span className="nj-muted" style={{ fontSize: 15 }}>Room <span className="nj-display" style={{ color: 'var(--text)', fontWeight: 800, letterSpacing: '0.04em' }}>{code}</span></span>
+        </div>
       </header>
       <main className="nj-center" style={{ alignItems: 'flex-start' }}>
         <section className="nj-card nj-join" aria-labelledby="nj-join-title">
