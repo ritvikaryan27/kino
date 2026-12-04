@@ -1,11 +1,11 @@
 /* Lane C — watch screen. Velvet tokens come from styles/tokens.css. */
 .nj-player {
-  position: relative; display: flex; width: 100%; height: 100%; min-height: 0; overflow: hidden;
+  position: relative; display: flex; width: 100%; height: 100%; min-height: 0; overflow: hidden; overflow: clip;
   background: #000; color: var(--text); font-family: var(--font-body);
 }
 .nj-player[data-theatre='true'] { cursor: none; }
 .nj-player:fullscreen { width: 100vw; height: 100vh; }
-.nj-stage { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: #000; container-type: inline-size; }
+.nj-stage { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; overflow: clip; background: #000; container-type: inline-size; }
 .nj-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
 .nj-video::cue { font-family: var(--font-body); font-weight: 500; color: #fff; background: rgba(0, 0, 0, 0.35); text-shadow: 0 2px 3px #000, 0 0 8px #000; }
 .nj-mono { font-family: var(--font-mono); font-weight: 400; }
