@@ -264,6 +264,8 @@ export interface PrepJob {
   updatedAt: number;
   /** v2: which audio languages to prepare ('all' = every language in the file) */
   langs?: 'all' | string[];
+  /** v2: every sidecar this job produced */
+  audioTracks?: AudioTrack[];
 }
 
 // ---------- v2 HTTP shapes ----------
