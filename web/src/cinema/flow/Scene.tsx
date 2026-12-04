@@ -1,5 +1,5 @@
 // Everything inside the <Canvas>: lights, click-catcher floor, me, friends, camera rig, the world.
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import { Vector3 } from 'three'
@@ -8,13 +8,17 @@ import type { Member, Reaction } from '../../../../shared/protocol'
 import type { LobbyPos } from '../../sync/useRoom'
 import type { CinemaWorldProps } from '../contract'
 import CinemaWorld from '../world/CinemaWorld'
-import { LAYOUT } from '../world/layout'
+import * as WorldLayout from '../world/layout'
+const { LAYOUT } = WorldLayout
+/** the world lane may export floorY(x, z) for the tiered hall; flat floor otherwise */
+const floorY: (x: number, z: number) => number =
+  (WorldLayout as unknown as { floorY?: (x: number, z: number) => number }).floorY ?? (() => 0)
 import { Emoji } from '../../emoji'
 import Character from './Character'
 import type { AnimState } from './Character'
 import { lookFor } from './looks'
 import type { Look } from './looks'
-import { facing } from './nav'
+import { facing, zoneAt } from './nav'
 import type { P } from './nav'
 
 export interface Me {
@@ -44,6 +48,9 @@ function MeAvatar({ me, look, color, snack, name, onArrive, onStep }: {
 }) {
   const g = useRef<Group>(null)
   const anim = useRef<AnimState>(me.current.anim)
+  // mount the name tag a beat later: drei <Html> mounted in the canvas's first commit can miss its DOM target
+  const [tagOn, setTagOn] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setTagOn(true), 100); return () => clearTimeout(t) }, [])
   useFrame((_, dt) => {
     const m = me.current
     anim.current = m.anim
@@ -86,25 +93,25 @@ function MeAvatar({ me, look, color, snack, name, onArrive, onStep }: {
       if (m.sitOnArrive) m.anim.sit = Math.min(1, m.anim.sit + d * 2.5)
     }
     if (g.current) {
-      g.current.position.set(m.x, 0, m.z)
+      g.current.position.set(m.x, floorY(m.x, m.z), m.z)
       g.current.rotation.y = m.ry
     }
   })
   return (
     <group ref={g}>
       <Character look={look} color={color} snack={snack} anim={anim} />
-      <Tag name={name} color={color} you />
+      {tagOn && <Tag name={`${name} · you`} color={color} />}
     </group>
   )
 }
 
-function Tag({ name, color, you, bubble }: { name: string; color: string; you?: boolean; bubble?: string | null }) {
+function Tag({ name, color, bubble }: { name: string; color: string; bubble?: string | null }) {
   return (
     <Html position={[0, 2.05, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
       <div className="njf-tag-wrap">
         {bubble && <div className="njf-bubble" key={bubble}><Emoji id={bubble.split('#')[0]} size={30} animate /></div>}
         <div className="njf-tag" style={{ ['--c' as string]: color }}>
-          <i />{name}{you ? ' · you' : ''}
+          <i />{name}
         </div>
       </div>
     </Html>
@@ -117,8 +124,8 @@ function Remote({ m, positions, bubble }: { m: Member; positions: Map<string, Lo
   const cur = useRef<{ x: number; z: number; ry: number } | null>(null)
   const look = useMemo(() => lookFor(m.avatar), [m.avatar])
   useFrame((_, dt) => {
-    const p = positions.get(m.id)
     if (!g.current) return
+    const p = positions.get(m.id) ?? fallbackPos(m)
     if (!p) { g.current.visible = false; return }
     g.current.visible = true
     const d = Math.min(dt, 0.05)
@@ -135,7 +142,7 @@ function Remote({ m, positions, bubble }: { m: Member; positions: Map<string, Lo
     const seat = m.seat ? LAYOUT.seats[m.seat] : null
     const seated = !!seat && Math.hypot(seat.x - c.x, seat.z - c.z) < 0.35 && !p.moving
     anim.current.sit += ((seated ? 1 : 0) - anim.current.sit) * Math.min(1, d * 3)
-    g.current.position.set(c.x, 0, c.z)
+    g.current.position.set(c.x, floorY(c.x, c.z), c.z)
     g.current.rotation.y = c.ry
   })
   return (
@@ -144,6 +151,18 @@ function Remote({ m, positions, bubble }: { m: Member; positions: Map<string, Lo
       <Tag name={m.name} color={m.color} bubble={bubble} />
     </group>
   )
+}
+
+/** no live position yet (snapshot empty after hibernation): stand them at their last known place */
+function fallbackPos(m: Member): LobbyPos | null {
+  const seat = m.seat ? LAYOUT.seats[m.seat] : null
+  const v = m.place === 'hall' ? (seat ?? LAYOUT.hallEntry) : m.place === 'lobby' ? LAYOUT.lobbyEntry : m.place === 'outside' ? LAYOUT.spawn : null
+  if (!v) return null
+  // spread people out a little so they don't stack
+  let h = 0
+  for (const ch of m.id) h = (h * 31 + ch.charCodeAt(0)) | 0
+  const j = seat && m.place === 'hall' ? 0 : ((h % 7) - 3) * 0.6
+  return { x: v.x + j, z: v.z + (seat ? 0 : ((h >> 3) % 3) * 0.6), ry: v.ry ?? 0, moving: false, at: 0 }
 }
 
 const tmpPos = new Vector3()
@@ -174,14 +193,21 @@ function CameraRig({ me, mode }: { me: React.MutableRefObject<Me>; mode: CamMode
     if (mode === 'pick') {
       const fx = -Math.sin(m.ry)
       const fz = -Math.cos(m.ry)
-      tmpPos.set(m.x + fx * 3.6 + 0.6, 1.5, m.z + fz * 3.6)
-      tmpLook.set(m.x + 0.9, 1.0, m.z)
+      tmpPos.set(m.x + fx * 4 + 0.4, 1.6, m.z + fz * 4)
+      tmpLook.set(m.x + 1.5, 1.0, m.z)
     } else if (mode === 'seated') {
-      tmpPos.set(m.x * 0.6, 3.2, m.z + 4.2)
+      tmpPos.set(m.x * 0.6, 3.2 + floorY(m.x, m.z), m.z + 4.2)
       tmpLook.set(S.x, S.y - 0.5, S.z)
     } else {
-      tmpPos.set(m.x, 7.2, m.z + 7.6)
-      tmpLook.set(m.x, 1, m.z - 0.6)
+      const fy = floorY(m.x, m.z)
+      // keep the camera inside the zone the character is in (walls are one-sided, the facade isn't):
+      // pull it in and lift it instead of letting it slide out behind a wall
+      const zone = LAYOUT.zones.find((zz) => zz.id === zoneAt(LAYOUT, m))
+      const maxZ = zone ? Math.max(...zone.polygon.map((q) => q[1])) - 0.4 : Infinity
+      const want = m.z + 7.6
+      const cz = zone && zone.id !== 'street' ? Math.min(want, maxZ) : want
+      tmpPos.set(m.x, 7.2 + fy + (want - cz) * 0.9, cz)
+      tmpLook.set(m.x, 1 + fy, m.z - 0.6)
     }
     const k = Math.min(1, d * (mode === 'follow' ? 4 : 2.2))
     camera.position.lerp(tmpPos, k)

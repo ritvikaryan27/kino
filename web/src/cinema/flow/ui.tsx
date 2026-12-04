@@ -145,7 +145,7 @@ export function SeatMap({ members, me, mine, onPick, onClose }: {
   onClose?: () => void
 }) {
   const taken = new Map<string, Member>()
-  for (const m of members) if (m.seat && m.id !== me) taken.set(m.seat, m)
+  for (const m of members) if (m.seat && m.id !== me && m.online) taken.set(m.seat, m)
   return (
     <div className="njf-glass njf-panel njf-seats njf-sheet" role="dialog" aria-label="Pick your seat">
       {onClose && <button className="njf-x" onClick={onClose} aria-label="Close">×</button>}

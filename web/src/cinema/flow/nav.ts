@@ -114,12 +114,12 @@ export const facing = (dx: number, dz: number) => Math.atan2(-dx, -dz)
 
 export const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z)
 
-/** path to a seat: down the side aisle, along the front of the row, then into the seat */
+/** path to a seat: down the centre aisle, along the front of the row, then into the seat */
 export function seatPath(L: CinemaLayout, from: P, seat: Vec): P[] {
   const hall = L.zones.find((z) => z.id === 'hall')
   if (!hall) return [seat]
   const xs = hall.polygon.map((p) => p[0])
-  const side = seat.x < (Math.min(...xs) + Math.max(...xs)) / 2 ? Math.min(...xs) + 0.7 : Math.max(...xs) - 0.7
+  const side = (Math.min(...xs) + Math.max(...xs)) / 2
   const rowZ = seat.z - 0.7
   return [{ x: side, z: from.z }, { x: side, z: rowZ }, { x: seat.x, z: rowZ }, { x: seat.x, z: seat.z }]
 }

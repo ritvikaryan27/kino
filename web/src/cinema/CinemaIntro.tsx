@@ -196,7 +196,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
   // someone grabbed my seat first (server refused) → back to the map
   useEffect(() => {
     if (!mySeat || !state) return
-    const other = state.members.find((m) => m.seat === mySeat && m.id !== you)
+    const other = state.members.find((m) => m.seat === mySeat && m.id !== you && m.online)
     if (other) {
       say(`${other.name} just took ${mySeat}`)
       setMySeat(null)
@@ -206,7 +206,19 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
     }
   }, [state, mySeat, you, say])
 
+  // server refused the seat ('bad' = "Seat taken") → back to the map
+  const seatSentAt = useRef(0)
+  useEffect(() => {
+    if (room.error !== 'bad' || !mySeat || performance.now() - seatSentAt.current > 3000) return
+    say(`${mySeat} was just taken — pick another`)
+    setMySeat(null)
+    me.current.path = []
+    me.current.sitOnArrive = false
+    setStage('seatmap')
+  }, [room.error, mySeat, say])
+
   const pickSeat = (id: string) => {
+    seatSentAt.current = performance.now()
     const seat = LAYOUT.seats[id]
     if (!seat) return
     setMySeat(id)
@@ -223,7 +235,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
   const others = members.filter((m) => m.id !== you && m.online && m.place !== 'player')
   const seatTaken = useMemo(() => {
     const o: Record<string, string> = {}
-    for (const m of members) if (m.seat && m.id !== you) o[m.seat] = m.color
+    for (const m of members) if (m.seat && m.id !== you && m.online) o[m.seat] = m.color
     if (mySeat && identity) o[mySeat] = identity.color
     return o
   }, [members, you, mySeat, identity])
@@ -262,7 +274,6 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
         gl={{ antialias: quality === 'high', powerPreference: 'high-performance' }}
         camera={{ fov: 50, near: 0.1, far: 200, position: [LAYOUT.spawn.x, 3, LAYOUT.spawn.z + 6] }}
       >
-        <color attach="background" args={['#0D0B14']} />
         <Scene
           me={me} look={look} color={color} name={identity?.name ?? 'You'} snack={snack}
           others={stage === 'pick' ? [] : others} positions={room.positions} reactions={room.reactions}
