@@ -60,3 +60,32 @@ export function ReactionIcon({ kind, size = 22 }: { kind: ReactionKind; size?: n
     case 'heart': return <S size={size}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" /></S>
   }
 }
+
+// ---------- v2 glass capsule ----------
+export const SmileIcon = ({ size = 22 }: P) => (<S size={size}><circle cx="12" cy="12" r="9" /><path d="M8.5 14a4 4 0 0 0 7 0" /><path d="M9 9.5h.01M15 9.5h.01" strokeWidth={2.6} /></S>)
+export const AudioIcon = ({ size = 20 }: P) => (<S size={size}><path d="M3 14v-2a9 9 0 0 1 18 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></S>)
+export const BreakIcon = ({ size = 18 }: P) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <rect x="2.5" y="7" width="3" height="11" rx="1" /><rect x="7.5" y="7" width="3" height="11" rx="1" />
+    <circle cx="18" cy="5" r="2" /><path d="M16.2 8.2h3.2l1.4 5.3-1.7.4-.9-3.1-.6 3.2 1.6 6.6h-2l-1.3-5.2-1.4 5.2h-2l1.9-7.2z" />
+  </svg>
+)
+export const PopcornIcon = ({ size = 20 }: P) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24">
+    <path d="M5 10h14l-1.6 11H6.6z" fill="#FF6B5A" /><path d="M9 10l.6 11M15 10l-.6 11" stroke="#fff" strokeWidth="1.6" />
+    <g fill="#FFF3D6"><circle cx="7.5" cy="8.5" r="2.6" /><circle cx="11" cy="6.5" r="2.8" /><circle cx="14.8" cy="7.2" r="2.6" /><circle cx="17" cy="9.2" r="2" /><circle cx="12.5" cy="9.3" r="2.2" /></g>
+  </svg>
+)
+export const SearchIcon = ({ size = 16 }: P) => (<S size={size} sw={2}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></S>)
+
+/** a single popped kernel (popcorn throw) */
+export const KernelIcon = ({ size = 18 }: P) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 20 20">
+    <g fill="#FFF3D6" stroke="#E9C98F" strokeWidth="0.8"><circle cx="7" cy="9" r="4.4" /><circle cx="12.5" cy="7.5" r="4.2" /><circle cx="11" cy="12.5" r="4" /></g>
+    <circle cx="9.5" cy="10" r="1.6" fill="#F2B544" />
+  </svg>
+)
+
+/** v1 reaction kinds → the Nightjar emoji drawn for them */
+export const LEGACY_TO_NJ: Record<string, string> = { laugh: 'nj_lol', fire: 'fire_scene', shock: 'nj_scream', heart: 'nj_heart', popcorn: 'popcorn_spill' }
+export const njEmojiFor = (kind: string) => LEGACY_TO_NJ[kind] ?? kind

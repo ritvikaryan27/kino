@@ -53,20 +53,47 @@
   .nj-face.is-self { margin-bottom: 38px; }
 }
 
-/* In the watch room the webcam bubbles are pinned top-right and always show live video.
-   Mouse active (controls showing) → everyone's bubble grows; idle/theatre → they settle back to normal size. */
+/* In the watch room the webcam bubbles sit in a vertical liquid-glass strip pinned top-right and
+   always show live video. Mouse active → 112 px bubbles with names; idle/theatre → 64 px. */
 .nj-face { transition: width 220ms ease, height 220ms ease; }
 .nj-player .nj-faces {
   --face: 112px;
-  flex-wrap: wrap; align-content: flex-end; max-height: calc(100% - 140px);
-  transition: gap 220ms ease;
+  top: 24px; right: 24px; padding: 12px; gap: 18px; border-radius: calc(var(--face) / 2 + 12px);
+  flex-wrap: nowrap; max-height: calc(100% - 140px);
+  background: linear-gradient(rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.10)), rgba(20, 16, 30, 0.3);
+  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 18px 50px rgba(0, 0, 0, 0.35);
+  transition: gap 220ms ease, padding 220ms ease, border-radius 220ms ease, background 220ms ease;
 }
-.nj-player[data-theatre='true'] .nj-faces { --face: 64px; gap: 12px; }
+.nj-player .nj-faces::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%; max-height: 120px; border-radius: inherit;
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0)); opacity: 0.6;
+}
+.nj-player .nj-face-disc { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.nj-player .nj-face.is-speaking .nj-face-disc { box-shadow: 0 0 0 3px var(--mint), 0 0 24px rgba(79, 214, 165, 0.6); animation: none; }
+.nj-player .nj-face-badge { right: 2px; bottom: auto; top: 4px; width: 26px; height: 26px; background: rgba(20, 16, 30, 0.82); border-color: rgba(255, 255, 255, 0.2); }
+.nj-face-name, .nj-face-lang, .nj-face-brb {
+  position: absolute; z-index: 1; display: inline-flex; align-items: center; white-space: nowrap; pointer-events: none;
+  border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; transition: opacity 180ms ease;
+}
+.nj-face-name { left: 50%; bottom: -7px; transform: translateX(-50%); height: 20px; padding: 0 10px; max-width: calc(var(--face) + 8px); overflow: hidden; text-overflow: ellipsis; background: rgba(20, 16, 30, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); }
+.nj-face.is-speaking .nj-face-name { border-color: rgba(79, 214, 165, 0.6); }
+.nj-face-lang { left: 0; top: 2px; height: 20px; padding: 0 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; background: rgba(20, 16, 30, 0.82); border: 1px solid rgba(255, 255, 255, 0.28); }
+.nj-face-brb { left: 50%; top: 50%; transform: translate(-50%, -50%); height: 26px; padding: 0 10px; font-weight: 800; letter-spacing: 0.08em; background: rgba(255, 181, 71, 0.9); color: #2B1A04; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.nj-face.is-away .nj-face-disc { filter: grayscale(0.8) brightness(0.55); box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.85); }
+.nj-player[data-theatre='true'] .nj-faces { --face: 64px; gap: 10px; padding: 8px; background: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)), rgba(20, 16, 30, 0.25); }
 .nj-player[data-theatre='true'] .nj-faces .nj-face-badge,
+.nj-player[data-theatre='true'] .nj-faces .nj-face-name,
 .nj-player[data-theatre='true'] .nj-faces .nj-face-ctrls { opacity: 0; pointer-events: none; }
+.nj-player[data-theatre='true'] .nj-face-lang { top: -2px; left: -4px; height: 16px; padding: 0 4px; font-size: 9px; }
+.nj-player[data-theatre='true'] .nj-face-brb { height: 18px; padding: 0 6px; font-size: 9px; }
 .nj-player[data-theatre='true'] .nj-faces .nj-face.is-self { margin-bottom: 0; height: var(--face); }
+.nj-player .nj-face.is-self { margin-bottom: 0; }
 @media (max-width: 699px) {
-  .nj-player .nj-faces, .nj-player[data-theatre='true'] .nj-faces { --face: 44px; max-height: none; }
+  .nj-player .nj-faces, .nj-player[data-theatre='true'] .nj-faces { --face: 44px; max-height: none; padding: 6px; gap: 8px; border-radius: 28px; }
+  .nj-player .nj-face-name { display: none; }
 }
 
 /* ---------- camera preview ---------- */

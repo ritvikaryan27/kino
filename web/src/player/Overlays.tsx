@@ -1,6 +1,10 @@
-import type { Member, Reaction, RoomEvent, RoomState } from '../../../shared/protocol'
+import { useEffect, useState } from 'react'
+import type { BreakState, Member, Reaction, RoomEvent, RoomState } from '../../../shared/protocol'
+import { POPCORN } from '../../../shared/emoji'
+import { Emoji } from '../emoji'
+import { GifView } from '../gif/GifPicker'
 import { describeEvent, fmtMs, fmtTime, joinNames } from './format'
-import { AlertIcon, CheckIcon, ClockIcon, CloseIcon, InfoIcon, PauseIcon, PersonIcon, PlayIcon, REACTIONS, ReactionIcon, SeekIcon } from './icons'
+import { AlertIcon, CheckIcon, ClockIcon, CloseIcon, InfoIcon, KernelIcon, PauseIcon, PersonIcon, PlayIcon, SeekIcon, njEmojiFor } from './icons'
 
 const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase()
 
@@ -9,7 +13,8 @@ export function Toast({ ev, members, long }: { ev: RoomEvent; members: Member[];
   const t = describeEvent(ev, long)
   const m = ev.by ? members.find((x) => x.id === ev.by) : undefined
   return (
-    <div className="nj-toast" role="status">
+    <div className="nj-toast nj-glass" role="status">
+      <span aria-hidden="true" className="nj-spec" />
       {t.who && <span aria-hidden="true" className="nj-toast-av" style={{ background: m?.color ?? 'var(--surface-2)', color: m ? 'var(--ink)' : 'var(--text)' }}>{initial(t.who)}</span>}
       <span className="nj-toast-ic" aria-hidden="true">
         {t.icon === 'play' && <PlayIcon size={14} />}
@@ -28,20 +33,140 @@ export function Toast({ ev, members, long }: { ev: RoomEvent; members: Member[];
   )
 }
 
-// ---------- floating reactions ----------
-export interface Floater { id: number; r: Reaction; x: number }
+// ---------- reactions: rising emoji, GIF cards, popcorn ----------
+export interface Floater { id: number; r: Reaction; x: number; tilt: number }
+const POP_KERNELS = 8
 export function Floaters({ items }: { items: Floater[] }) {
+  const emoji = items.filter((f) => f.r.kind !== 'gif' && f.r.kind !== POPCORN)
+  const gifs = items.filter((f) => f.r.kind === 'gif' && f.r.gif).slice(-2)
+  const pops = items.filter((f) => f.r.kind === POPCORN)
   return (
-    <div className="nj-floaters" aria-hidden="true">
-      {items.map((f) => {
-        const meta = REACTIONS.find((x) => x.kind === f.r.kind)
-        return (
-          <div key={f.id} className="nj-float" style={{ left: f.x }}>
-            <span className="nj-float-ic" style={{ color: meta?.color }}><ReactionIcon kind={f.r.kind} size={26} /></span>
-            <span className="nj-float-name">{f.r.name}</span>
+    <>
+      <div className="nj-floaters" aria-hidden="true">
+        {emoji.map((f) => (
+          <div key={f.id} className="nj-float" style={{ left: `${f.x}%` }}>
+            <span className="nj-float-ic"><Emoji id={njEmojiFor(f.r.kind)} size={52} animate /></span>
+            <span className="nj-chip">{f.r.name}</span>
           </div>
-        )
-      })}
+        ))}
+      </div>
+      {gifs.map((f, k) => (
+        <figure key={f.id} className="nj-gifcard nj-glass" aria-label={`${f.r.name} sent a GIF: ${f.r.gif!.title}`} style={{ ['--tilt' as string]: `${f.tilt}deg`, ['--slot' as string]: k }}>
+          <span aria-hidden="true" className="nj-spec" />
+          <div className="nj-gifcard-media"><GifView gif={f.r.gif!} width={260} /></div>
+          <figcaption className="nj-chip">{f.r.name}</figcaption>
+        </figure>
+      ))}
+      {pops.map((f) => <PopcornThrow key={f.id} seed={f.id} name={f.r.name} x={f.x} />)}
+    </>
+  )
+}
+
+function PopcornThrow({ seed, name, x }: { seed: number; name: string; x: number }) {
+  // deterministic scatter per throw so re-renders don't reshuffle the arcs
+  const rnd = (k: number) => { const v = Math.sin(seed * 97.13 + k * 13.7) * 43758.5453; return v - Math.floor(v) }
+  const land = { x: 30 + x * 0.6, y: 30 + rnd(99) * 22 }
+  return (
+    <div className="nj-popcorn" aria-hidden="true" style={{ ['--lx' as string]: `${land.x}%`, ['--ly' as string]: `${land.y}%` }}>
+      {Array.from({ length: POP_KERNELS }, (_, k) => (
+        <span
+          key={k}
+          className="nj-kernel-x"
+          style={{
+            ['--sx' as string]: `${(rnd(k) - 0.5) * 120}px`,
+            ['--dx' as string]: `${(rnd(k + 10) - 0.5) * 160}px`,
+            ['--dy' as string]: `${(rnd(k + 20) - 0.5) * 90}px`,
+            ['--rot' as string]: `${Math.round((rnd(k + 30) - 0.5) * 720)}deg`,
+            animationDelay: `${k * 35}ms`,
+          }}
+        >
+          <span className="nj-kernel-y" style={{ animationDelay: `${k * 35}ms` }}><KernelIcon size={16 + Math.round(rnd(k + 40) * 10)} /></span>
+        </span>
+      ))}
+      <span className="nj-pop-burst" />
+      <span className="nj-chip nj-pop-who">{name} threw popcorn</span>
+    </div>
+  )
+}
+
+/** "Priya reacted with :nj_scream:" */
+export function ReactToast({ r, members }: { r: Reaction; members: Member[] }) {
+  const m = members.find((x) => x.id === r.by)
+  const isGif = r.kind === 'gif'
+  const isPop = r.kind === POPCORN
+  return (
+    <div className="nj-toast nj-glass" role="status">
+      <span aria-hidden="true" className="nj-spec" />
+      <span aria-hidden="true" className="nj-toast-av" style={{ background: m?.color ?? 'var(--surface-2)' }}>{initial(r.name)}</span>
+      <span>
+        <strong>{r.name}</strong>{' '}
+        {isGif ? <>sent a GIF</> : isPop ? <>threw popcorn at the screen</> : <>reacted with</>}
+      </span>
+      {!isGif && !isPop && <><Emoji id={njEmojiFor(r.kind)} size={24} /><strong className="nj-toast-code">:{njEmojiFor(r.kind)}:</strong></>}
+    </div>
+  )
+}
+
+// ---------- room pill (top-left) ----------
+export function RoomPill({ code, title }: { code: string; title: string }) {
+  return (
+    <div className="nj-roompill nj-glass">
+      <span aria-hidden="true" className="nj-spec" />
+      <span aria-hidden="true" className="nj-roompill-ic"><MoonIcon /></span>
+      <span className="nj-roompill-code">{code}</span>
+      <span aria-hidden="true" className="nj-roompill-dot">·</span>
+      <span className="nj-roompill-title">{title}</span>
+    </div>
+  )
+}
+const MoonIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
+)
+
+// ---------- bathroom break ----------
+const BRK_R = 86
+const BRK_C = 2 * Math.PI * BRK_R
+export function BreakOverlay({ brk, serverNow, total, canResume, isMe, long, pos, people, onExtend, onResume }: {
+  brk: BreakState; serverNow: () => number; total: number; canResume: boolean; isMe: boolean; long: boolean; pos: number; people: number
+  onExtend: () => void; onResume: () => void
+}) {
+  const [now, setNow] = useState(serverNow)
+  useEffect(() => { const id = setInterval(() => setNow(serverNow()), 250); return () => clearInterval(id) }, [serverNow])
+  const leftMs = Math.max(0, brk.until - now)
+  const left = Math.ceil(leftMs / 1000)
+  const frac = total > 0 ? Math.min(1, leftMs / total) : 0
+  const mmss = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+  const totS = Math.round(total / 1000)
+  const back = new Date(Date.now() + leftMs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const who = isMe ? 'You’re' : `${brk.name}’s`
+  return (
+    <div className="nj-cover nj-break">
+      <div className="nj-held nj-glass">
+        <span aria-hidden="true" className="nj-spec" />
+        <PauseIcon size={12} /> Frame held at <span className="nj-mono">{fmtTime(pos, long)}</span>{people > 1 ? ` for all ${people}` : ''}
+      </div>
+      <section className="nj-break-card nj-glass" role="status" aria-labelledby="nj-break-h">
+        <span aria-hidden="true" className="nj-spec" />
+        <p className="nj-break-kicker">Bathroom break</p>
+        <h2 id="nj-break-h">{who} on a quick break</h2>
+        <div className="nj-break-ring" role="timer" aria-label={`${Math.floor(left / 60)} minutes ${left % 60} seconds left`}>
+          <svg aria-hidden="true" width="196" height="196" viewBox="0 0 196 196">
+            <circle cx="98" cy="98" r={BRK_R} fill="rgba(10,8,20,0.35)" stroke="rgba(255,255,255,0.14)" strokeWidth="12" />
+            <circle cx="98" cy="98" r={BRK_R} fill="none" stroke="var(--coral)" strokeWidth="12" strokeLinecap="round" strokeDasharray={BRK_C} strokeDashoffset={BRK_C * (1 - frac)} className="nj-break-arc" />
+          </svg>
+          <div aria-hidden="true" className="nj-break-num">
+            <span>{leftMs > 0 ? mmss : 'Back!'}</span>
+            {totS > 0 && <small>of {Math.floor(totS / 60)}:{String(totS % 60).padStart(2, '0')}</small>}
+          </div>
+        </div>
+        <p className="nj-break-sub">{leftMs > 0 ? <>Paused for everyone · back by <b>{back}</b></> : <>Starting again…</>}</p>
+        <div className="nj-break-actions">
+          <button type="button" className="nj-gchip nj-gchip-lg" onClick={onExtend}>+1 min <span className="nj-tag">{isMe ? 'for me' : `for ${brk.name}`}</span></button>
+          {canResume && (
+            <button type="button" className="nj-gchip nj-gchip-lg nj-gchip-strong" onClick={onResume}><PlayIcon size={14} /> Resume now {!isMe && <span className="nj-tag nj-tag-amber">Host</span>}</button>
+          )}
+        </div>
+      </section>
     </div>
   )
 }
@@ -92,10 +217,10 @@ export function Waiting({ state, you, canSkip, long, onSkip, onPause }: {
   const onlyYou = waited.length === 1 && waited[0].id === you
   return (
     <div className="nj-cover nj-waiting">
-      <div className="nj-held">
+      <div className="nj-held nj-glass">
         <PauseIcon size={12} /> Held for everyone at <span className="nj-mono">{fmtTime(state.playback.pos, long)}</span>
       </div>
-      <section className="nj-wait-card" role="status" aria-live="polite" aria-labelledby="nj-wait-title">
+      <section className="nj-wait-card nj-glass" role="status" aria-live="polite" aria-labelledby="nj-wait-title">
         <svg className="nj-spin" aria-hidden="true" width="56" height="56" viewBox="0 0 56 56">
           <circle cx="28" cy="28" r="23" fill="none" stroke="rgba(255,181,71,0.18)" strokeWidth="5" />
           <circle cx="28" cy="28" r="23" fill="none" stroke="var(--amber)" strokeWidth="5" strokeLinecap="round" strokeDasharray="44 101" />
@@ -169,10 +294,10 @@ export function Stats({ snap, state, you, driftMs, history, offsetMs, rttMs, onC
   const lo = n ? Math.round(Math.min(...history)) : 0
   const hi = n ? Math.round(Math.max(...history)) : 0
   return (
-    <section className="nj-stats" aria-labelledby="nj-stats-title">
+    <section className="nj-stats nj-glass" aria-labelledby="nj-stats-title">
       <div className="nj-stats-head">
         <h2 id="nj-stats-title">Stats for nerds</h2>
-        <button className="nj-ib nj-ib-muted" type="button" aria-label="Close stats" onClick={onClose}><CloseIcon /></button>
+        <button className="nj-gbtn nj-gbtn-sm" type="button" aria-label="Close stats" onClick={onClose}><CloseIcon /></button>
       </div>
       <dl>
         <dt>File</dt><dd>{snap.title}</dd>

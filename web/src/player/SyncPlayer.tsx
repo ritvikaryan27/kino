@@ -10,15 +10,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { targetPos } from '../../../shared/protocol'
-import type { Media, Reaction, ReactionKind, RoomEvent } from '../../../shared/protocol'
+import type { GifRef, Media, Reaction, ReactionKind, RoomEvent } from '../../../shared/protocol'
+import { POPCORN } from '../../../shared/emoji'
 import type { RoomConn } from '../sync/useRoom'
 import { bufferPct, bufferedAhead, decide, slaveAudio, SEEK_LEAD_S } from '../sync/engine'
 import type { Nudge } from '../sync/engine'
+import { PlayerRoomContext } from '../sync/playerContext'
 import Controls from './Controls'
-import type { SyncStatus } from './Controls'
-import { Countdown, Floaters, MediaError, Stats, TapToJoin, Toast, Waiting } from './Overlays'
+import type { PopKind, ScrubMarker, SyncStatus } from './Controls'
+import { BreakOverlay, Countdown, Floaters, MediaError, ReactToast, RoomPill, Stats, TapToJoin, Toast, Waiting } from './Overlays'
 import type { Floater, StatsSnap } from './Overlays'
-import { REACTIONS } from './icons'
+import { AudioMenu, BreakMenu, ReactionTray, pushRecent } from './Popovers'
+import type { TrayTab } from './Popovers'
+import { njEmojiFor } from './icons'
+import { langShort, pickAudio, readLangPref, saveLangPref } from './lang'
 import './player.css'
 
 export interface SyncPlayerProps {
@@ -36,11 +41,16 @@ const IDLE_MS = 2500
 const IN_SYNC_MS = 80
 const TOAST_MS = 3500
 const FLOAT_MS = 3200
+const GIF_MS = 4200
+const POPCORN_MS = 2400
+const REACT_TOAST_MS = 2600
+/** number keys 1–4 → quick reactions */
+const QUICK = ['nj_lol', 'fire_scene', 'nj_scream', 'nj_heart']
 /** while playing, don't hard-seek more often than this unless the room issued a new command */
 const RESEEK_GAP_MS = 2000
 
-interface Src { fileId: string; videoUrl: string; audioUrl?: string; subsUrl?: string; subsLabel?: string }
-const srcOf = (m: Media): Src => ({ fileId: m.fileId, videoUrl: m.videoUrl, audioUrl: m.audioUrl, subsUrl: m.subsUrl, subsLabel: m.subsLabel })
+interface Src { fileId: string; videoUrl: string; audioUrl?: string; subsUrl?: string; subsLabel?: string; audios?: Media['audios'] }
+const srcOf = (m: Media): Src => ({ fileId: m.fileId, videoUrl: m.videoUrl, audioUrl: m.audioUrl, subsUrl: m.subsUrl, subsLabel: m.subsLabel, audios: m.audios })
 
 function ranges(el: HTMLMediaElement): [number, number][] {
   const out: [number, number][] = []
@@ -71,7 +81,13 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
   // element doesn't reload mid-film; only swap when the file changes (or the old link died).
   const [src, setSrc] = useState<Src | null>(media ? srcOf(media) : null)
   if (media ? src?.fileId !== media.fileId : src !== null) setSrc(media ? srcOf(media) : null)
-  const hasSidecar = !!src?.audioUrl
+
+  // per-person audio: each browser picks its own language track; the picture stays shared
+  const [langPref, setLangPref] = useState<string | null>(() => readLangPref(state?.code))
+  const audios = src?.audios ?? []
+  const track = pickAudio(audios, langPref)
+  const audioUrl = track?.url ?? src?.audioUrl
+  const hasSidecar = !!audioUrl
 
   const [ui, setUi] = useState({ cur: 0, dur: 0, bufEnd: 0, driftMs: 0, buffering: false })
   const [countdown, setCountdown] = useState<number | null>(null)
@@ -86,6 +102,9 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
   const [idle, setIdle] = useState(false)
   const [toast, setToast] = useState<{ id: number; ev: RoomEvent } | null>(null)
   const [floaters, setFloaters] = useState<Floater[]>([])
+  const [reactToast, setReactToast] = useState<{ id: number; r: Reaction } | null>(null)
+  const [pop, setPop] = useState<PopKind>(null)
+  const [trayTab, setTrayTab] = useState<TrayTab>('emoji')
 
   const eng = useRef({
     nudge: 0 as Nudge,
@@ -281,6 +300,12 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
     }
   }, [connected, you, send])
 
+  const myLang = state?.members.find((m) => m.id === you)?.lang
+  const trackLang = track?.lang
+  useEffect(() => {
+    if (connected && you && trackLang && myLang !== trackLang) send({ t: 'lang', lang: trackLang })
+  }, [connected, you, trackLang, myLang, send])
+
   // ---------- media element events ----------
   const onCanPlay = () => {
     const e = eng.current
@@ -318,7 +343,17 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
   }
   const onAudioError = () => {
     const latest = roomRef.current.state?.media
-    if (latest && src && latest.fileId === src.fileId && latest.audioUrl && latest.audioUrl !== src.audioUrl) setSrc(srcOf(latest))
+    if (!latest || !src || latest.fileId !== src.fileId) return
+    const fresh = pickAudio(latest.audios, langPref)?.url ?? latest.audioUrl
+    if (fresh && fresh !== audioUrl) setSrc(srcOf(latest))
+  }
+  const chooseLang = (lang: string) => {
+    setLangPref(lang)
+    saveLangPref(roomRef.current.state?.code, lang)
+    const e = eng.current
+    e.audioLead = 0; e.audioSeekPending = false; e.audioSeekAt = 0
+    roomRef.current.send({ t: 'lang', lang })
+    setPop(null)
   }
   const onTap = () => {
     const v = videoRef.current
@@ -340,7 +375,7 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
     if (v) { v.muted = hasSidecar || vol.muted; v.volume = vol.volume / 100 }
     if (a) { a.muted = vol.muted; a.volume = vol.volume / 100 }
     try { localStorage.setItem('nj_volume', JSON.stringify(vol)) } catch { /* ignore */ }
-  }, [vol, hasSidecar, fileId])
+  }, [vol, hasSidecar, fileId, audioUrl])
   const applyCc = useCallback(() => {
     const tt = videoRef.current?.textTracks
     if (!tt) return
@@ -353,7 +388,7 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
   const canControl = !!state && (state.controls === 'everyone' || me?.role === 'host')
   const act = useRef({
     playPause: () => {}, seekBy: (_d: number) => {}, seekTo: (_p: number) => {}, react: (_k: ReactionKind) => {},
-    mute: () => {}, cc: () => {}, fullscreen: () => {}, stats: () => {},
+    mute: () => {}, cc: () => {}, fullscreen: () => {}, stats: () => {}, tray: (_t: TrayTab) => {}, breakMenu: () => {}, closePop: () => false as boolean,
   })
   const seekTo = (pos: number) => {
     const st = roomRef.current.state
@@ -378,7 +413,10 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
       seekTo(base + d)
     },
     seekTo,
-    react: (kind) => room.send({ t: 'react', kind }),
+    react: (kind) => { pushRecent({ kind }); room.send({ t: 'react', kind }) },
+    tray: (t) => { if (pop === 'react' && trayTab === t) setPop(null); else { setTrayTab(t); setPop('react') } },
+    breakMenu: () => { if (roomRef.current.state?.phase === 'playing' || pop === 'break') setPop((x) => (x === 'break' ? null : 'break')) },
+    closePop: () => { if (pop === null) return false; setPop(null); return true },
     mute: () => setVol((x) => (x.muted || x.volume === 0 ? { volume: x.volume === 0 ? 60 : x.volume, muted: false } : { ...x, muted: true })),
     cc: () => { if (src?.subsUrl) setCc((c) => !c) },
     fullscreen: () => {
@@ -433,7 +471,11 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
       else if (k === 'c') a.cc()
       else if (k === 'i') a.stats()
       else if (k === 'm') a.mute()
-      else if (k >= '1' && k <= '4') a.react(REACTIONS[Number(k) - 1].kind)
+      else if (k >= '1' && k <= '4') a.react(QUICK[Number(k) - 1])
+      else if (k === 'e') a.tray('emoji')
+      else if (k === 'g') a.tray('gifs')
+      else if (k === 'b') a.breakMenu()
+      else if (k === 'Escape') hit = a.closePop()
       else hit = false
       if (hit) { ev.preventDefault(); wake() }
     }
@@ -477,23 +519,50 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
     const cutoff = roomRef.current.serverNow() - 4000
     const fresh = list.slice(from + 1).filter((r) => r.at >= cutoff).slice(-6)
     if (!fresh.length) return
-    const add = fresh.map((r) => ({ id: ++floatId.current, r, x: Math.round(Math.random() * 64) }))
-    setFloaters((f) => [...f, ...add].slice(-14))
-    const ids = new Set(add.map((x) => x.id))
-    const t = setTimeout(() => { floatTs.current.delete(t); setFloaters((f) => f.filter((x) => !ids.has(x.id))) }, FLOAT_MS)
-    floatTs.current.add(t)
+    const add = fresh.map((r) => ({ id: ++floatId.current, r, x: Math.round(Math.random() * 70), tilt: Math.round((Math.random() - 0.5) * 12) }))
+    setFloaters((f) => {
+      const next = [...f, ...add].slice(-16)
+      // at most two GIF cards on screen: the oldest makes room
+      const gifs = next.filter((x) => x.r.kind === 'gif')
+      return gifs.length > 2 ? next.filter((x) => x.r.kind !== 'gif' || gifs.slice(-2).includes(x)) : next
+    })
+    for (const x of add) {
+      const ms = x.r.kind === 'gif' ? GIF_MS : x.r.kind === POPCORN ? POPCORN_MS : FLOAT_MS
+      const t = setTimeout(() => { floatTs.current.delete(t); setFloaters((f) => f.filter((y) => y.id !== x.id)) }, ms)
+      floatTs.current.add(t)
+    }
+    const other = [...add].reverse().find((x) => x.r.by !== roomRef.current.you)
+    if (other) {
+      const id = other.id
+      setReactToast({ id, r: other.r })
+      const t = setTimeout(() => { floatTs.current.delete(t); setReactToast((x) => (x?.id === id ? null : x)) }, REACT_TOAST_MS)
+      floatTs.current.add(t)
+    }
   }, [room.reactions])
   useEffect(() => { const ts = floatTs.current; return () => ts.forEach(clearTimeout) }, [])
 
   // ---------- reaction markers on the scrubber ----------
-  const markers = useMemo(() => {
+  const markers = useMemo((): ScrubMarker[] => {
     if (ui.dur <= 0) return []
-    const buckets = new Map<number, number>()
+    const buckets = new Map<number, { n: number; kinds: Map<string, number> }>()
     for (const r of room.reactions) {
       const b = Math.round((r.pos / ui.dur) * 125) // 0.8 % wide buckets
-      if (b >= 0 && b <= 125) buckets.set(b, (buckets.get(b) ?? 0) + 1)
+      if (b < 0 || b > 125) continue
+      const e = buckets.get(b) ?? { n: 0, kinds: new Map<string, number>() }
+      e.n++
+      if (r.kind !== 'gif') { const id = njEmojiFor(r.kind); e.kinds.set(id, (e.kinds.get(id) ?? 0) + 1) }
+      buckets.set(b, e)
     }
-    return [...buckets].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([b, n]) => ({ pct: b * 0.8, h: Math.min(14, 5 + n * 2) }))
+    const top = [...buckets].sort((x, y) => y[1].n - x[1].n).slice(0, 40)
+    // the busiest moments get a tiny emoji; neighbours closer than ~3 % stay ticks so they don't overlap
+    const drawn: number[] = []
+    return top.map(([b, e]) => {
+      const pct = b * 0.8
+      const kind = [...e.kinds].sort((x, y) => y[1] - x[1])[0]?.[0]
+      const room4 = drawn.length < 12 && drawn.every((d) => Math.abs(d - pct) >= 3)
+      if (kind && room4) drawn.push(pct)
+      return { pct, h: Math.min(14, 5 + e.n * 2), emoji: kind && room4 ? kind : undefined }
+    })
   }, [room.reactions, ui.dur])
 
   // ---------- render ----------
@@ -501,9 +570,21 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
   const waiting = !!state && state.waitingFor.length > 0
   const long = ui.dur >= 3600
   const status: SyncStatus = !room.connected ? 'offline' : Math.abs(ui.driftMs) < IN_SYNC_MS && !ui.buffering ? 'sync' : 'syncing'
-  const theatre = idle && roomPlaying && countdown === null && !needsTap && !mediaError && !waiting
+  const brk = state?.break && state.break.until > 0 ? state.break : null
+  const theatre = idle && roomPlaying && countdown === null && !needsTap && !mediaError && !waiting && !brk && pop === null
   const pct = ui.dur > 0 ? Math.min(100, (ui.cur / ui.dur) * 100) : 0
   const title = media ? `${media.title}${media.year ? ` (${media.year})` : ''}` : 'Movie'
+  const ctx = useMemo(() => ({ state, you: room.you }), [state, room.you])
+  const isHost = me?.role === 'host'
+  const brkTotal = useRef({ by: '', until: 0, total: 0 })
+  if (brk && (brkTotal.current.by !== brk.by || brkTotal.current.until !== brk.until)) {
+    // ring length = time left when we first saw this break; "+1 min" lengthens it instead of resetting
+    const bt = brkTotal.current
+    const total = bt.by === brk.by && bt.until > 0 && brk.until > bt.until ? bt.total + (brk.until - bt.until) : Math.max(0, brk.until - room.serverNow())
+    brkTotal.current = { by: brk.by, until: brk.until, total }
+  } else if (!brk && brkTotal.current.by) brkTotal.current = { by: '', until: 0, total: 0 }
+  const onlineCount = state?.members.filter((m) => m.online).length ?? 0
+  const sendGif = (g: GifRef) => { room.send({ t: 'react', kind: 'gif', gif: g }); setPop(null) }
 
   return (
     <div
@@ -542,15 +623,24 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
         ) : (
           <div className="nj-cover nj-empty"><p>{state ? 'Nothing is playing yet.' : room.connected ? 'Joining the room…' : 'Connecting…'}</p></div>
         )}
-        {src?.audioUrl && <audio key={src.fileId} ref={audioRef} src={src.audioUrl} preload="auto" hidden onError={onAudioError} onCanPlay={slave} />}
+        {src && audioUrl && <audio key={`${src.fileId}:${track?.lang ?? ''}`} ref={audioRef} src={audioUrl} preload="auto" hidden onError={onAudioError} onCanPlay={slave} onLoadedMetadata={slave} />}
 
         <Floaters items={floaters} />
-        {toast && !waiting && state && <Toast key={toast.id} ev={toast.ev} members={state.members} long={long} />}
+        {state && <RoomPill code={state.code} title={media?.title ?? 'Nightjar'} />}
+        {toast && !waiting && !brk && state ? <Toast key={toast.id} ev={toast.ev} members={state.members} long={long} />
+          : reactToast && !waiting && !brk && state ? <ReactToast key={reactToast.id} r={reactToast.r} members={state.members} /> : null}
+        {brk && state && !mediaError && (
+          <BreakOverlay
+            brk={brk} serverNow={room.serverNow} total={brkTotal.current.total} long={long} pos={state.playback.pos} people={onlineCount}
+            isMe={brk.by === room.you} canResume={isHost || brk.by === room.you}
+            onExtend={() => room.send({ t: 'breakExtend', minutes: 1 })} onResume={() => room.send({ t: 'breakEnd' })}
+          />
+        )}
         {statsOpen && statsSnap && state && (
           <Stats snap={statsSnap} state={state} you={room.you} driftMs={ui.driftMs} history={history} offsetMs={room.clockOffsetMs} rttMs={room.rttMs} onClose={() => setStatsOpen(false)} />
         )}
         {countdown !== null && !mediaError && <Countdown n={countdown} />}
-        {waiting && state && !mediaError && (
+        {waiting && !brk && state && !mediaError && (
           <Waiting
             state={state} you={room.you} canSkip={canControl} long={long}
             onSkip={(memberId) => room.send({ t: 'skipWait', memberId })}
@@ -575,14 +665,28 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
               onVolume={(v) => setVol({ volume: v, muted: false })} onMute={() => act.current.mute()}
               hasSubs={!!src.subsUrl} ccOn={cc} onCc={() => act.current.cc()}
               status={status} driftMs={ui.driftMs} statsOpen={statsOpen} onStats={() => act.current.stats()}
-              onReact={(k) => act.current.react(k)}
+              statusText={brk ? `Paused · ${brk.by === room.you ? 'you’re' : brk.name} away` : undefined}
               onToggleChat={onToggleChat} unreadChat={unreadChat}
               fullscreen={fullscreen} onFullscreen={() => act.current.fullscreen()}
-            />
+              pop={pop} onPop={setPop}
+              audioLabel={audios.length > 1 && track ? langShort(track.lang) : undefined}
+              breakActive={!!brk} breakAvailable={state?.phase === 'playing'}
+              popcorn={me?.snack === 'popcorn'} onPopcorn={() => act.current.react(POPCORN)}
+            >
+              {pop === 'react' && state && (
+                <ReactionTray tab={trayTab} onTab={setTrayTab} roomCode={state.code} onEmoji={(id) => { act.current.react(id); setPop(null) }} onGif={sendGif} onClose={() => setPop(null)} />
+              )}
+              {pop === 'audio' && audios.length > 1 && (
+                <AudioMenu audios={audios} current={track?.lang ?? null} title={media?.title} onPick={chooseLang} onClose={() => setPop(null)} />
+              )}
+              {pop === 'break' && !brk && (
+                <BreakMenu people={onlineCount} onPick={(minutes) => { room.send({ t: 'break', minutes }); setPop(null) }} onClose={() => setPop(null)} />
+              )}
+            </Controls>
           </>
         )}
       </div>
-      {children}
+      <PlayerRoomContext.Provider value={ctx}>{children}</PlayerRoomContext.Provider>
     </div>
   )
 }

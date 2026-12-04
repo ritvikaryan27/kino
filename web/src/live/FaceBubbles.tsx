@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { Room, RoomEvent, Track, type Participant, type RemoteParticipant } from 'livekit-client'
 import { Icon, Quiet, TrackAudio, TrackVideo, colorFor, getToken, initials, useRoomVersion } from './lk'
+import { usePlayerRoom } from '../sync/playerContext'
+import { langShort } from '../player/lang'
 import './live.css'
 
 export interface FaceBubblesProps { roomCode: string; identity: string; name: string; color: string; compact?: boolean; publishCamera?: boolean }
@@ -58,6 +60,8 @@ export function FaceList({ room, localColor, compact, label = 'People in the roo
   room: Room; localColor: string; compact?: boolean; label?: string; exclude?: (p: Participant) => boolean
 }) {
   useRoomVersion(room)
+  // inside the watch room SyncPlayer shares the room state: language chips + "on a break"
+  const { state: roomState } = usePlayerRoom()
   const [colors, setColors] = useState<Record<string, string>>({})
 
   // Share our colour with everyone (and with each newcomer).
@@ -111,12 +115,18 @@ export function FaceList({ room, localColor, compact, label = 'People in the roo
           const micOn = p.isMicrophoneEnabled
           const speaking = p.isSpeaking && micOn
           const who = p.name || p.identity
-          const desc = `${who}${local ? ' (you)' : ''}, ${speaking ? 'speaking' : micOn ? 'mic on' : 'mic off'}`
+          const member = roomState?.members.find((m) => m.id === p.identity)
+          const lang = member?.online ? langShort(member.lang) : ''
+          const away = !!roomState?.break && roomState.break.by === p.identity
+          const desc = `${who}${local ? ' (you)' : ''}, ${away ? 'on a break' : speaking ? 'speaking' : micOn ? 'mic on' : 'mic off'}${lang ? `, listening in ${lang}` : ''}`
           return (
-            <li key={p.identity} className={`nj-face${speaking ? ' is-speaking' : ''}${local ? ' is-self' : ''}`}>
+            <li key={p.identity} className={`nj-face${speaking ? ' is-speaking' : ''}${local ? ' is-self' : ''}${away ? ' is-away' : ''}`}>
               <span className="nj-face-disc" role="img" aria-label={desc} title={who} style={{ background: color }}>
                 {cam ? <TrackVideo track={cam} mirror={local} /> : <span className="nj-face-initial">{initials(who)}</span>}
               </span>
+              {away && <span className="nj-face-brb" aria-hidden="true">BRB</span>}
+              {lang && <span className="nj-face-lang" aria-hidden="true">{lang}</span>}
+              {roomState && <span className="nj-face-name" aria-hidden="true">{local ? 'You' : who}</span>}
               {!micOn && <span className="nj-face-badge" aria-hidden="true">{Icon.micOff}</span>}
               {local && (
                 <span className="nj-face-ctrls">
