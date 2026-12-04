@@ -7,9 +7,11 @@ import type { CinemaWorldProps } from '../contract'
 
 const VIEWS: Record<string, { pos: [number, number, number]; target: [number, number, number] }> = {
   street: { pos: [6, 4.5, 22], target: [0, 3.5, 6] },
-  lobby: { pos: [0, 9, 9], target: [0, 1, -3] },
-  hall: { pos: [0, 6, -9], target: [0, 2, -26] },
+  lobby: { pos: [0, 4.4, 5.4], target: [0, 0.8, -4] },
+  hall: { pos: [0, 6, -11], target: [0, 2, -26] },
   top: { pos: [0, 60, 0], target: [0, 0, -10] },
+  snacks: { pos: [-2.5, 3.4, 1.5], target: [-8.5, 1.2, -2] },
+  cashier: { pos: [2.5, 3.4, 1.5], target: [8.5, 1.2, -2] },
 }
 const HL: CinemaWorldProps['highlight'][] = [null, 'doors', 'cashier', 'snacks', 'hallDoor', 'seats']
 

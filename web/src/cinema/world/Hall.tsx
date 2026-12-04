@@ -21,7 +21,7 @@ function Seats({ seatTaken, pulse }: { seatTaken: Record<string, string>; pulse:
   const arms = useRef<THREE.InstancedMesh>(null)
   const glow = useRef<THREE.InstancedMesh>(null)
   const cushionMat = useMemo(() => new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.8, emissive: new THREE.Color(C.coral), emissiveIntensity: 0 }), [])
-  const backMat = useMemo(() => new THREE.MeshStandardMaterial({ color: C.seat, flatShading: true, roughness: 0.8 }), [])
+  const backMat = useMemo(() => new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.8 }), [])
   const glowMat = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
   const glowGeo = useMemo(() => new THREE.CircleGeometry(0.6, 20).rotateX(-Math.PI / 2), [])
 
@@ -49,6 +49,7 @@ function Seats({ seatTaken, pulse }: { seatTaken: Record<string, string>; pulse:
   // colours from seatTaken
   useLayoutEffect(() => {
     const free = new THREE.Color('#7E4AA3')
+    const freeBack = new THREE.Color(C.seat)
     const col = new THREE.Color()
     const m = new THREE.Matrix4()
     const q = new THREE.Quaternion()
@@ -57,11 +58,14 @@ function Seats({ seatTaken, pulse }: { seatTaken: Record<string, string>; pulse:
     seatIds.forEach((id, i) => {
       const taken = seatTaken[id]
       cushion.current!.setColorAt(i, taken ? col.set(taken) : free)
+      // the back is what a camera behind the rows sees: tint it too
+      back.current!.setColorAt(i, taken ? col.set(taken).lerp(freeBack, 0.35) : freeBack)
       glow.current!.setColorAt(i, taken ? col.set(taken) : free)
       const v = LAYOUT.seats[id]
-      glow.current!.setMatrixAt(i, m.compose(p.set(v.x, floorY(v.x, v.z) + 0.02, v.z), q, s.setScalar(taken ? 1 : 0.0001)))
+      glow.current!.setMatrixAt(i, m.compose(p.set(v.x, floorY(v.x, v.z) + 0.03, v.z + 0.1), q, s.setScalar(taken ? 1.15 : 0.0001)))
     })
     cushion.current!.instanceColor!.needsUpdate = true
+    back.current!.instanceColor!.needsUpdate = true
     glow.current!.instanceColor!.needsUpdate = true
     glow.current!.instanceMatrix.needsUpdate = true
   }, [seatTaken])

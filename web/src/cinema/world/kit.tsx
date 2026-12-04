@@ -98,7 +98,7 @@ export function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, 
 /** a flat textured sign (MeshBasic so it reads as lit) */
 export function Sign({ p, w, h, tex, ry = 0, o = 1, brightness = 1 }: { p: V3; w: number; h: number; tex: THREE.Texture; ry?: number; o?: number; brightness?: number }) {
   const m = useMemo(
-    () => new THREE.MeshBasicMaterial({ map: tex, transparent: o < 1 || true, opacity: o, toneMapped: false, color: new THREE.Color(brightness, brightness, brightness) }),
+    () => new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: o, toneMapped: false, color: new THREE.Color(brightness, brightness, brightness) }),
     [tex, o, brightness],
   )
   useEffect(() => () => m.dispose(), [m])

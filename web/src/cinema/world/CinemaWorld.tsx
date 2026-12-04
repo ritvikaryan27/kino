@@ -53,14 +53,31 @@ function Highlight({ target }: { target: CinemaWorldProps['highlight'] }) {
   )
 }
 
+/** global fill light; it sinks with the hall lights so a dimmed hall really goes dark */
+function Ambient({ hallDim }: { hallDim: number }) {
+  const hemi = useRef<THREE.HemisphereLight>(null)
+  const amb = useRef<THREE.AmbientLight>(null)
+  const k = useRef(hallDim)
+  useFrame((_, dt) => {
+    k.current = THREE.MathUtils.damp(k.current, hallDim, 2.2, dt)
+    if (hemi.current) hemi.current.intensity = 1.1 * (1 - 0.7 * k.current)
+    if (amb.current) amb.current.intensity = 0.35 * (1 - 0.7 * k.current)
+  })
+  return (
+    <>
+      <hemisphereLight ref={hemi} args={['#6C5BB8', '#2A1838', 1.1]} />
+      <ambientLight ref={amb} color="#4A3C80" intensity={0.35} />
+    </>
+  )
+}
+
 export default function CinemaWorld({ quality, movieTitle, roomCode, seatTaken, highlight, hallDim, lobbyDoorsOpen, hallDoorsOpen }: CinemaWorldProps) {
   const low = quality === 'low'
   return (
     <group>
       <color attach="background" args={[C.night]} />
       <fog attach="fog" args={[C.night, 26, low ? 70 : 95]} />
-      <hemisphereLight args={['#6C5BB8', '#2A1838', 1.1]} />
-      <ambientLight color="#4A3C80" intensity={0.35} />
+      <Ambient hallDim={hallDim} />
       {/* moonlight */}
       <directionalLight color="#9DB2FF" position={[12, 20, 18]} intensity={0.6} />
       <Street movieTitle={movieTitle} roomCode={roomCode} open={lobbyDoorsOpen} low={low} />
