@@ -1,11 +1,10 @@
 // GIPHY proxy: GET /api/gifs?q=&room=CODE&limit=24&offset= → GifSearchRes.
 // Only people in a live room (or the host) can search; the key never leaves the worker.
-import type { GifRef, GifSearchRes } from '../../shared/protocol';
 import { isHost } from './auth';
 import { err, json, type Env } from './env';
 import { CODE_RE } from './words';
-
-const API = 'https://api.giphy.com/v1/gifs';
+import { GIPHY_API as API, mapGiphy, type GiphyRes } from './giphy-logic';
+export { mapGif, mapGiphy } from './giphy-logic';
 const CACHE_S = 600;
 const RATE_MAX = 30;
 const RATE_WINDOW_MS = 60_000;
@@ -21,28 +20,6 @@ export function rateLimited(ip: string, now = Date.now()): boolean {
   }
   h.n++;
   return h.n > RATE_MAX;
-}
-
-interface GiphyImage { url?: string; mp4?: string; webp?: string; width?: string | number; height?: string | number }
-interface GiphyGif { id?: string; title?: string; images?: { fixed_width?: GiphyImage } }
-interface GiphyRes { data?: GiphyGif[]; pagination?: { offset?: number; count?: number; total_count?: number } }
-
-/** GIPHY result → our GifRef (null when it has no usable rendition) */
-export function mapGif(g: GiphyGif): GifRef | null {
-  const fw = g.images?.fixed_width;
-  const url = fw?.mp4 || fw?.webp;
-  const w = Number(fw?.width);
-  const h = Number(fw?.height);
-  if (!g.id || !url || !(w > 0) || !(h > 0)) return null;
-  return { id: String(g.id), title: String(g.title || '').slice(0, 140), url, w, h };
-}
-
-export function mapGiphy(res: GiphyRes, offset: number): GifSearchRes {
-  const gifs = (res.data || []).map(mapGif).filter((g): g is GifRef => !!g);
-  const p = res.pagination || {};
-  const nextOff = offset + (p.count ?? (res.data || []).length);
-  const more = (p.count ?? 0) > 0 && (p.total_count == null || nextOff < p.total_count);
-  return more ? { gifs, next: String(nextOff) } : { gifs };
 }
 
 async function allowed(req: Request, env: Env, code: string): Promise<boolean> {

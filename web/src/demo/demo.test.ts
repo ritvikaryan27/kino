@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ServerMsg } from '../../../shared/protocol'
 import type { Wire } from './p2p'
 
@@ -164,8 +164,33 @@ describe('demo API', () => {
     expect(await ics.text()).toContain('BEGIN:VCALENDAR')
   })
 
-  it('video chat and GIFs report "not available" (503) so the app hides them', async () => {
+  it('video chat and (without a key) GIFs report "not available" (503) so the app hides them', async () => {
     expect((await post('/api/livekit/token', {})).status).toBe(503)
     expect((await call('/api/gifs?q=')).status).toBe(503)
+  })
+
+  it('GIFs: with a key, searches GIPHY directly and maps the results', async () => {
+    vi.stubEnv('VITE_GIPHY_KEY', 'test-key')
+    const seen: string[] = []
+    vi.stubGlobal('fetch', async (u: URL | string) => {
+      seen.push(String(u))
+      return new Response(JSON.stringify({
+        data: [{ id: 'g1', title: 'popcorn', images: { fixed_width: { mp4: 'https://media.giphy.com/g1.mp4', width: '200', height: '150' } } }],
+        pagination: { offset: 0, count: 1, total_count: 1 },
+      }))
+    })
+    try {
+      const r = await call('/api/gifs?q=popcorn&room=OWL-FOX&limit=24&offset=0')
+      expect(r.status).toBe(200)
+      expect(r.body.gifs).toEqual([{ id: 'g1', title: 'popcorn', url: 'https://media.giphy.com/g1.mp4', w: 200, h: 150 }])
+      expect(seen[0]).toContain('api.giphy.com/v1/gifs/search')
+      expect(seen[0]).toContain('api_key=test-key')
+      expect(seen[0]).toContain('q=popcorn')
+      await call('/api/gifs?q=')
+      expect(seen[1]).toContain('/trending')
+    } finally {
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
+    }
   })
 })

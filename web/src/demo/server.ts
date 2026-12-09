@@ -5,6 +5,7 @@ import {
   NIGHT_ID_RE, applyRsvp, applyVote, listNights, nightIcs, parseCreate, viewOf,
 } from '../../../worker/src/plan-logic'
 import { CODE_RE, randomCode } from '../../../worker/src/words'
+import { GIPHY_API, mapGiphy, type GiphyRes } from '../../../worker/src/giphy-logic'
 import { LIBRARY, filmById, metaOf, videoUrl } from './data'
 import { createDemoRoom, demoRoomSummary, isDemoHost, setDemoRoomMedia } from './rooms'
 
@@ -102,7 +103,27 @@ export async function demoFetch(url: URL, init: RequestInit): Promise<Response> 
 
   // ---- features that need real services: switched off in the demo
   if (seg[2] === 'livekit') return err(503, 'Video chat is not available in the demo.')
-  if (seg[2] === 'gifs') return err(503, 'GIFs are not available in the demo.')
+
+  // ---- GIFs: straight to GIPHY with the build's key (a GIPHY key is meant for client-side use)
+  if (seg[2] === 'gifs') {
+    const key = (import.meta.env.VITE_GIPHY_KEY as string | undefined)?.trim()
+    if (!key) return err(503, 'GIFs not configured')
+    const q = (url.searchParams.get('q') || '').trim().slice(0, 50)
+    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 24))
+    const offset = Math.min(4999, Math.max(0, Number(url.searchParams.get('offset')) || 0))
+    const api = new URL(`${GIPHY_API}/${q ? 'search' : 'trending'}`)
+    api.searchParams.set('api_key', key)
+    if (q) api.searchParams.set('q', q)
+    api.searchParams.set('limit', String(limit))
+    api.searchParams.set('offset', String(offset))
+    api.searchParams.set('rating', 'pg-13')
+    api.searchParams.set('bundle', 'messaging_non_clips')
+    let res: Response
+    try { res = await fetch(api) } catch { return err(502, 'GIPHY unreachable') }
+    if (res.status === 429) return err(429, 'Slow down a little')
+    if (!res.ok) return err(502, `GIPHY error ${res.status}`)
+    return json(mapGiphy((await res.json()) as GiphyRes, offset))
+  }
 
   // ---- prep queue (every demo film already plays, so jobs finish at once)
   if (seg[2] === 'prep') {
