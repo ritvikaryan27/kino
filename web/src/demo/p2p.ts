@@ -1,7 +1,7 @@
-// Peer-to-peer link for demo rooms (no server): browsers find each other through Trystero's public
-// relays and talk directly over WebRTC. The host's browser runs the room; friends' browsers relay
-// their room messages to it. The room code is the password, so only people with the link can connect.
-import { joinRoom } from 'trystero'
+// The link between a demo room's host and friends (no server of our own). Messages travel through
+// public relays (./relay); the host's browser runs the room and friends' browsers pass their room
+// messages to it and back. The room code is the shared secret, so only people with the link connect.
+import { relayTransport } from './relay'
 
 export interface RoomSummary {
   exists: true
@@ -28,29 +28,31 @@ export interface Transport {
   leave(): void
 }
 
-const APP_ID = 'github.com/ritvikaryan27/kino/demo-rooms'
-
-function trysteroTransport(code: string): Transport {
-  const room = joinRoom({ appId: APP_ID, password: `kino:${code}` }, `room:${code}`)
-  const action = room.makeAction<string>('kino')
-  return {
-    send: (w, to) => { void action.send(JSON.stringify(w), to ? { target: to } : undefined).catch(() => { /* peer gone */ }) },
-    onMessage: (cb) => {
-      action.onMessage((data, ctx) => {
-        let w: Wire
-        try { w = JSON.parse(String(data)) as Wire } catch { return }
-        if (w && typeof w === 'object' && 'k' in w) cb(w, ctx.peerId)
-      })
-    },
-    onPeerJoin: (cb) => { room.onPeerJoin((ctx) => cb(ctx.peerId)) },
-    onPeerLeave: (cb) => { room.onPeerLeave((ctx) => cb(ctx.peerId)) },
-    leave: () => { void room.leave().catch(() => { /* already gone */ }) },
-  }
-}
-
-let open: (code: string) => Transport = trysteroTransport
+let open: (code: string) => Transport = relayTransport
 /** tests swap in an in-memory transport */
 export function setTransportFactory(f: (code: string) => Transport) { open = f }
+
+/** 3D walk-in positions are frequent; send at most one per person every POS_MS (always the latest) */
+const POS_MS = 200
+function thinPositions(send: (data: string) => void): (data: string) => void {
+  const slots = new Map<string, { last: number; pending: string | null; timer?: ReturnType<typeof setTimeout> }>()
+  return (data) => {
+    if (!data.startsWith('{"t":"pos"')) return send(data)
+    const who = /"id":"([^"]+)"/.exec(data)?.[1] ?? ''
+    let slot = slots.get(who)
+    if (!slot) { slot = { last: 0, pending: null }; slots.set(who, slot) }
+    const now = Date.now()
+    if (now - slot.last >= POS_MS && !slot.timer) { slot.last = now; send(data); return }
+    slot.pending = data
+    if (slot.timer) return
+    const sl = slot
+    sl.timer = setTimeout(() => {
+      sl.timer = undefined
+      sl.last = Date.now()
+      if (sl.pending) { const d = sl.pending; sl.pending = null; send(d) }
+    }, Math.max(0, POS_MS - (now - sl.last)))
+  }
+}
 
 // ---------- host side ----------
 
@@ -86,7 +88,7 @@ export function serve(code: string, room: Served): () => void {
       const conn: RemoteConn = {
         host: false,
         memberId: undefined,
-        deliver: (data) => t.send({ k: 'msg', sid: w.sid, data }, from),
+        deliver: thinPositions((data) => t.send({ k: 'msg', sid: w.sid, data }, from)),
         serverClose: (c) => { conns.delete(w.sid); t.send({ k: 'close', sid: w.sid, code: c }, from) },
       }
       conns.set(w.sid, { peer: from, conn })
@@ -115,6 +117,7 @@ class Link {
   summary: RoomSummary | null = null
   private waiters: ((s: RoomSummary | null) => void)[] = []
   private socks = new Map<string, GuestSock>()
+  private senders = new Map<string, (data: string) => void>()
   private readonly code: string
 
   constructor(code: string) { this.code = code }
@@ -126,7 +129,7 @@ class Link {
     t.onPeerLeave((peer) => {
       if (peer !== this.host) return
       this.host = null
-      for (const [sid, s] of this.socks) { this.socks.delete(sid); s.onClosed(1006) }
+      for (const [sid, s] of this.socks) { this.socks.delete(sid); this.senders.delete(sid); s.onClosed(1006) }
     })
     t.onMessage((w, from) => {
       if (w.k === 'hi') {
@@ -140,7 +143,7 @@ class Link {
       const s = 'sid' in w ? this.socks.get(w.sid) : undefined
       if (!s) return
       if (w.k === 'msg') s.onFrame(w.data)
-      else if (w.k === 'close') { this.socks.delete(w.sid); s.onClosed(w.code ?? 1000) }
+      else if (w.k === 'close') { this.socks.delete(w.sid); this.senders.delete(w.sid); s.onClosed(w.code ?? 1000) }
     })
     return t
   }
@@ -157,23 +160,30 @@ class Link {
       let done = false
       const fin = (s: RoomSummary | null) => { if (!done) { done = true; resolve(s) } }
       this.waiters.push(fin)
-      this.t?.send({ k: 'ask' })
-      setTimeout(() => { this.waiters = this.waiters.filter((f) => f !== fin); fin(null) }, ms)
+      // ask now and keep asking: the host may still be connecting to the relays
+      const ask = () => { if (!done) this.t?.send({ k: 'ask' }) }
+      ask()
+      const again = setInterval(ask, 3000)
+      setTimeout(() => { clearInterval(again); this.waiters = this.waiters.filter((f) => f !== fin); fin(null) }, ms)
+      this.waiters.push(() => clearInterval(again))
     })
   }
 
   open(sid: string, s: GuestSock): boolean {
     if (!this.t || !this.host) return false
     this.socks.set(sid, s)
-    this.t.send({ k: 'open', sid }, this.host)
+    const t = this.t
+    this.senders.set(sid, thinPositions((data) => { if (this.host && this.socks.has(sid)) t.send({ k: 'msg', sid, data }, this.host) }))
+    t.send({ k: 'open', sid }, this.host)
     return true
   }
 
   send(sid: string, data: string) {
-    if (this.t && this.host && this.socks.has(sid)) this.t.send({ k: 'msg', sid, data }, this.host)
+    if (this.socks.has(sid)) this.senders.get(sid)?.(data)
   }
 
   close(sid: string) {
+    this.senders.delete(sid)
     if (!this.socks.delete(sid)) return
     if (this.t && this.host) this.t.send({ k: 'close', sid }, this.host)
   }
@@ -187,7 +197,7 @@ export function linkFor(code: string): Link {
 }
 
 /** how long a friend waits for the host's browser to answer */
-let findMs = 15_000
+let findMs = 20_000
 export const findTimeout = () => findMs
 /** tests shorten the wait */
 export function setFindTimeout(ms: number) { findMs = ms }
