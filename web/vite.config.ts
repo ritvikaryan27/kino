@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   root: __dirname,
+  base: process.env.VITE_BASE || '/',
   plugins: [react()],
   build: { outDir: '../dist', emptyOutDir: true },
   server: {

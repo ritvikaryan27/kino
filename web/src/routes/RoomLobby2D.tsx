@@ -67,7 +67,7 @@ export default function RoomLobby2D({ room, code, identity, isHost, onEnter3D }:
   const title = media?.title || "Tonight's movie"
   const d = duotone(title)
   const words = backdropWord(title)
-  const link = `${location.origin}/r/${code}`
+  const link = `${location.origin}${import.meta.env.BASE_URL}r/${code}`
   const [copied, setCopied] = useState<'link' | 'code' | null>(null)
   const notReady = st.members.filter((m) => m.online && !m.ready)
   const online = st.members.filter((m) => m.online).length

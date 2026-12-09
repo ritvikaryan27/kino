@@ -168,7 +168,7 @@ function Sharer() {
     return () => clearInterval(id)
   }, [phase])
 
-  const link = code ? `${location.origin}/live/${code}` : ''
+  const link = code ? `${location.origin}${import.meta.env.BASE_URL}live/${code}` : ''
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* ignore */ }
   }

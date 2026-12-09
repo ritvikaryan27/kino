@@ -85,7 +85,7 @@ export function fmtClock(sec: number): string {
 }
 
 export function nightUrl(id: string): string {
-  return `${location.origin}/n/${id}`
+  return `${location.origin}${import.meta.env.BASE_URL}n/${id}`
 }
 
 /** voters per candidate from a night's votes */

@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "nightjar",
+  "name": "kino",
   "main": "worker/src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -27,6 +27,5 @@
     "READY_FOLDER": "Nightjar Ready"
   },
   "workers_dev": true,
-  "routes": [{ "pattern": "nightjar.sidhyarth.com", "custom_domain": true }],
   "observability": { "enabled": true }
 }

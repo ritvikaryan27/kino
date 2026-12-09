@@ -13,7 +13,7 @@ import NightPage from './plan/NightPage'
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/host" element={<HostSignIn />} />
