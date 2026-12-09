@@ -1,9 +1,10 @@
-// Pixel-art sprite character: a camera-facing billboard with a procedural idle/walk/sit animation.
-// Faces −z at rotation 0 (the parent group's rotation.y is the walking direction).
-import { useEffect, useMemo, useRef } from 'react'
+// Thick 3D cut-out character: the pixel-art sprite stacked into a solid slab (front, shaded sides, mirrored back).
+// It turns in 3D to show where it's walking — front towards the camera, angled when walking sideways,
+// back when walking away or sitting facing the screen. Faces −z at rotation 0 (parent's rotation.y).
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, LinearMipmapLinearFilter, LinearFilter, SRGBColorSpace, TextureLoader, Vector3 } from 'three'
-import type { Group, Mesh, MeshBasicMaterial, Texture } from 'three'
+import { BufferAttribute, BufferGeometry, DoubleSide, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, TextureLoader, Vector3 } from 'three'
+import type { Group, Mesh, Texture } from 'three'
 import type { SnackId } from '../../../../shared/protocol'
 import type { Look } from './looks'
 import { SPRITES } from './looks'
@@ -13,10 +14,12 @@ export interface AnimState { moving: boolean; sit: number }
 
 const M = ({ c, rough = 0.8 }: { c: string; rough?: number }) => <meshStandardMaterial color={c} roughness={rough} flatShading />
 
-/** standing height of every sprite, metres (head top ≈ old model) */
+/** standing height, metres */
 const HEIGHT = 1.72
+/** slab thickness, metres */
+const DEPTH = 0.17
+const LAYERS = 16
 
-// one shared texture per sprite, loaded once, all of them up front so switching in the picker never flashes
 const loader = new TextureLoader()
 const textures = new Map<string, Texture>()
 function spriteTexture(url: string): Texture {
@@ -33,12 +36,43 @@ function spriteTexture(url: string): Texture {
 }
 if (typeof window !== 'undefined') for (const s of Object.values(SPRITES)) spriteTexture(s.url)
 
-const WHITE = new Color('#ffffff')
-/** seen from behind: a dark cinema silhouette instead of a face */
-const BACK = new Color('#2a2533')
+/** LAYERS stacked quads in one geometry: lit front, shaded inner layers (they read as the sides), slightly dimmer back */
+const geos = new Map<number, BufferGeometry>()
+function slabGeometry(w: number): BufferGeometry {
+  const key = Math.round(w * 1000)
+  let g = geos.get(key)
+  if (g) return g
+  const pos: number[] = []
+  const uv: number[] = []
+  const col: number[] = []
+  const idx: number[] = []
+  for (let i = 0; i < LAYERS; i++) {
+    const z = DEPTH / 2 - (i * DEPTH) / (LAYERS - 1)
+    const shade = i === 0 ? 1 : i === LAYERS - 1 ? 0.88 : 0.46
+    const o = pos.length / 3
+    pos.push(-w / 2, 0, z, w / 2, 0, z, w / 2, HEIGHT, z, -w / 2, HEIGHT, z)
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1)
+    for (let k = 0; k < 4; k++) col.push(shade, shade, shade)
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3)
+  }
+  g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2))
+  g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3))
+  g.setIndex(idx)
+  g.computeBoundingSphere()
+  geos.set(key, g)
+  return g
+}
+
 const tmpPos = new Vector3()
 const tmpCam = new Vector3()
 const damp = (k: number, d: number) => 1 - Math.exp(-k * d)
+const wrap = (a: number) => {
+  while (a > Math.PI) a -= Math.PI * 2
+  while (a < -Math.PI) a += Math.PI * 2
+  return a
+}
 
 export function SnackProp({ snack }: { snack: SnackId }) {
   switch (snack) {
@@ -76,29 +110,27 @@ export default function Character({ look, color, snack, anim, ring = true }: {
   anim: React.MutableRefObject<AnimState>
   ring?: boolean
 }) {
-  const bill = useRef<Group>(null)
+  const yawG = useRef<Group>(null)
+  const pitchG = useRef<Group>(null)
   const body = useRef<Group>(null)
   const shadow = useRef<Mesh>(null)
-  const mat = useRef<MeshBasicMaterial>(null)
   const phase = useRef(Math.random() * 10)
   const walkAmt = useRef(0)
-  const flip = useRef(1)
-  const flipCur = useRef(1)
-  const back = useRef(0)
+  const showBack = useRef(false)
+  const yaw = useRef<number | null>(null)
   const appear = useRef(0)
+  const lastUrl = useRef(look.sprite.url)
 
   const tex = useMemo(() => spriteTexture(look.sprite.url), [look.sprite.url])
   const w = HEIGHT * look.sprite.aspect
-  // a new look pops in again (picker preview)
-  useEffect(() => { appear.current = 0 }, [look.sprite.url])
+  const geo = useMemo(() => slabGeometry(w), [w])
 
   useFrame((state, dt) => {
     const a = anim.current
     const d = Math.min(dt, 0.05)
-    const b = bill.current
-    if (!b || !body.current) return
-    const parent = b.parent
-    if (!parent) return
+    const yg = yawG.current
+    if (!yg || !body.current || !yg.parent) return
+    if (lastUrl.current !== look.sprite.url) { lastUrl.current = look.sprite.url; appear.current = 0 }
 
     walkAmt.current += ((a.moving ? 1 : 0) - walkAmt.current) * damp(10, d)
     phase.current += d * (a.moving ? 10 : 2.2)
@@ -107,7 +139,8 @@ export default function Character({ look, color, snack, anim, ring = true }: {
     const s = Math.min(1, Math.max(0, a.sit))
     const ph = phase.current
 
-    // ── billboard: yaw towards the camera, cancelling the parent's walking rotation
+    // ── where is the camera, and where is the character heading, in world space
+    const parent = yg.parent
     parent.updateWorldMatrix(true, false)
     const e = parent.matrixWorld.elements
     const parentYaw = Math.atan2(e[8], e[10])
@@ -117,44 +150,47 @@ export default function Character({ look, color, snack, anim, ring = true }: {
     const len = tmpCam.length() || 1
     const cx = tmpCam.x / len
     const cz = tmpCam.z / len
-    b.rotation.y = Math.atan2(cx, cz) - parentYaw
-
-    // ── which way is the character walking, as the camera sees it
+    const camYaw = Math.atan2(cx, cz)
     const fx = -e[8]
     const fz = -e[10]
     const fl = Math.hypot(fx, fz) || 1
-    const side = (fx * cz - fz * cx) / fl // + = towards screen-right
-    const front = (fx * cx + fz * cz) / fl // + = facing the camera
-    if (wk > 0.3) {
-      if (side > 0.3) flip.current = 1
-      else if (side < -0.3) flip.current = -1
-    }
-    const wantBack = front < -0.35 && Math.abs(side) < 0.75 ? 1 : 0
-    back.current += (wantBack - back.current) * damp(6, d)
+    const side = (fx * cz - fz * cx) / fl // + = heading screen-right
+    const front = (fx * cx + fz * cz) / fl // + = heading towards the camera
+    if (front < -0.3) showBack.current = true
+    else if (front > 0.1) showBack.current = false
+
+    // ── turn the slab: front (or back) to the camera, angled towards the walking direction
+    const turn = Math.max(-1, Math.min(1, side)) * 0.75
+    const want = showBack.current ? camYaw + Math.PI - turn : camYaw + turn
+    if (yaw.current === null) yaw.current = want
+    yaw.current = wrap(yaw.current + wrap(want - yaw.current) * damp(9, d))
+    // outer group: square to the camera, leaned back about the feet
+    // (so a top-down view still sees the whole figure, not just the top edge)
+    const elev = Math.atan2(state.camera.position.y - tmpPos.y - 0.9, len)
+    yg.rotation.order = 'YXZ'
+    yg.rotation.y = camYaw - parentYaw
+    yg.rotation.x = -Math.max(0, elev) * 0.45 // top leans back so the face tips up towards a high camera
+    // inner group: the actual 3D turn (towards the walking direction / round to the back)
+    if (pitchG.current) pitchG.current.rotation.y = wrap(yaw.current - camYaw)
 
     // ── body motion (pivot at the feet)
     const step = Math.abs(Math.sin(ph))
     const bounce = step * 0.08 * wk
     const breathe = Math.sin(state.clock.elapsedTime * 2.1 + ph) * 0.014 * (1 - wk) * (1 - s)
     const squash = (step - 0.5) * 0.08 * wk
-    let sy = 1 + squash + breathe - s * 0.16
-    let sx = 1 - squash * 0.6 - breathe * 0.5 + s * 0.04
-    // pop-in: ease-out-back
     const t = appear.current
     const pop = t >= 1 ? 1 : 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
-    sy *= pop
-    sx *= pop
-    flipCur.current += (flip.current - flipCur.current) * damp(14, d) // smooth "card turn" between left and right
-    const dir = Math.sign(flipCur.current) * Math.max(0.12, Math.abs(flipCur.current))
-    body.current.scale.set(sx * dir, sy, 1)
-    body.current.position.y = bounce - s * 0.36
+    const sy = (1 + squash + breathe - s * 0.1) * pop
+    const sx = (1 - squash * 0.6 - breathe * 0.5 + s * 0.04) * pop
+    body.current.scale.set(sx, sy, pop)
+    body.current.position.y = bounce - s * 0.18
     body.current.rotation.z = Math.sin(ph) * 0.075 * wk * (1 - s) + Math.sin(state.clock.elapsedTime * 0.9) * 0.018 * (1 - wk) * (1 - s)
+    body.current.rotation.x = -0.06 * wk * (1 - s) // lean into the step
 
     if (shadow.current) {
       const sh = (1 - bounce * 2.5) * pop
       shadow.current.scale.set(sh, sh, 1)
     }
-    if (mat.current) mat.current.color.copy(WHITE).lerp(BACK, back.current * 0.85)
   })
 
   return (
@@ -169,17 +205,18 @@ export default function Character({ look, color, snack, anim, ring = true }: {
         <circleGeometry args={[0.3, 24]} />
         <meshBasicMaterial color="#000" transparent opacity={0.28} depthWrite={false} />
       </mesh>
-      <group ref={bill}>
+      <group ref={yawG}>
+        <group ref={pitchG}>
         <group ref={body}>
-          <mesh position={[0, HEIGHT / 2, 0]}>
-            <planeGeometry args={[w, HEIGHT]} />
-            <meshBasicMaterial ref={mat} map={tex} alphaTest={0.45} toneMapped={false} />
+          <mesh geometry={geo}>
+            <meshBasicMaterial map={tex} vertexColors alphaTest={0.45} side={DoubleSide} toneMapped={false} />
           </mesh>
           {snack && (
-            <group position={[w * 0.42, HEIGHT * 0.34, 0.08]} rotation={[0.25, 0, 0]} scale={0.9}>
+            <group position={[w * 0.42, HEIGHT * 0.34, DEPTH / 2 + 0.06]} rotation={[0.25, 0, 0]} scale={0.9}>
               <SnackProp snack={snack} />
             </group>
           )}
+        </group>
         </group>
       </group>
     </group>

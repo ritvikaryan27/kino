@@ -271,7 +271,19 @@ export default function Scene(p: {
           if (!p.walkEnabled || !s) return
           if (Math.hypot(e.nativeEvent.clientX - s.x, e.nativeEvent.clientY - s.y) > 8) return
           e.stopPropagation()
-          p.onFloor({ x: e.point.x, z: e.point.z })
+          // the hall floor rises row by row: walk the tap ray onto the real floor height
+          const o = e.ray.origin
+          const dir = e.ray.direction
+          let x = e.point.x
+          let z = e.point.z
+          if (dir.y < -1e-3) {
+            for (let i = 0; i < 4; i++) {
+              const t = (floorY(x, z) - o.y) / dir.y
+              x = o.x + dir.x * t
+              z = o.z + dir.z * t
+            }
+          }
+          p.onFloor({ x, z })
         }}
       >
         <planeGeometry args={[200, 200]} />

@@ -5,10 +5,11 @@ import type { SnackId } from '../../../shared/protocol'
 import type { RoomConn } from '../sync/useRoom'
 import type { Identity, CinemaWorldProps, ZoneId } from './contract'
 import { LAYOUT } from './world/layout'
+import { targetPos } from './world/CinemaWorld'
 import Scene from './flow/Scene'
 import type { CamMode, Me } from './flow/Scene'
 import { canRun3D, lookFor, pickQuality } from './flow/looks'
-import { dist, planPath, seatPath, zoneAt } from './flow/nav'
+import { dist, leaveSeatPath, planPath, seatPath, zoneAt } from './flow/nav'
 import type { P } from './flow/nav'
 import { Picker, SeatMap, SnackIcon, SnackPanel, TicketPanel, WaitBar } from './flow/ui'
 import './flow/flow.css'
@@ -35,6 +36,9 @@ type Stage = 'pick' | 'walk' | 'ticket' | 'snacks' | 'seatmap' | 'toSeat' | 'sea
 type Place = 'outside' | 'lobby' | 'hall' | 'player'
 const PLACE: Record<ZoneId, Place> = { street: 'outside', lobby: 'lobby', hall: 'hall' }
 const NEAR = 2.2
+/** a tap this close to the pulsing checkpoint ring counts as tapping the checkpoint */
+const RING_TAP = 1.9
+type Goal = 'cashier' | 'snacks' | null
 
 export default function CinemaIntro(props: CinemaIntroProps) {
   const ok = useMemo(() => canRun3D(), [])
@@ -114,30 +118,59 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
   const hasTicketRef = useRef(false)
   hasTicketRef.current = hasTicket
 
-  const walkTo = useCallback((pt: P, endRy: number | null = null) => {
+  // what the current walk is for: arriving completes that checkpoint even if we stop a little short of it
+  const goal = useRef<Goal>(null)
+  // stood up from a seat: the next walk first steps out of the row
+  const leaveSeat = useRef<P[]>([])
+  const mySeatRef = useRef<string | null>(null)
+  const highlightRef = useRef<CinemaWorldProps['highlight']>(null)
+  const objectiveRef = useRef<{ text: string; go?: () => void } | null>(null)
+
+  const walkTo = useCallback((pt: P, endRy: number | null = null, g: Goal = null) => {
     const m = me.current
-    const res = planPath(LAYOUT, m, pt, (a, b) => {
+    const prefix = leaveSeat.current
+    leaveSeat.current = []
+    const from = prefix.length ? prefix[prefix.length - 1] : m
+    const res = planPath(LAYOUT, from, pt, (a, b) => {
       const hallDoor = (a === 'hall' || b === 'hall')
       return hallDoor ? hasTicketRef.current : true
     })
     if (res.blocked && (res.blocked.to === 'hall' || res.blocked.from === 'hall')) say('Grab your ticket at the box office first')
-    if (!res.path.length) return
-    m.path = res.path
+    goal.current = res.blocked ? null : g
+    const path = [...prefix, ...res.path]
+    if (!path.length) return
+    m.path = path
     m.endRy = endRy
     m.sitOnArrive = false
   }, [say])
 
+  const standUp = useCallback(() => {
+    const m = me.current
+    if (m.sitOnArrive || m.anim.sit > 0.05) leaveSeat.current = leaveSeatPath(LAYOUT, m)
+    m.sitOnArrive = false
+    m.path = []
+    setStage('walk')
+  }, [])
+
   const onFloor = useCallback((pt: P) => {
     const st = stageRef.current
-    if (st !== 'walk' && st !== 'ticket' && st !== 'snacks' && st !== 'seated') return
-    if (st === 'seated') return // stay seated; use "Change seat"
-    if (st !== 'walk') setStage('walk')
+    if (st !== 'walk' && st !== 'ticket' && st !== 'snacks' && st !== 'seated' && st !== 'toSeat') return
+    if (st === 'seated' || st === 'toSeat') standUp() // get up and walk around; "Back to seat" brings you back
+    else if (st !== 'walk') setStage('walk')
+    // tapping the pulsing checkpoint ring = doing what it points at
+    const hl = highlightRef.current
+    const go = objectiveRef.current?.go
+    if (hl && go) {
+      const [hx, hz] = targetPos(hl)
+      if (dist(pt, { x: hx, z: hz }) < RING_TAP) return go()
+    }
     // snap taps near a hotspot onto it
-    if (dist(pt, LAYOUT.cashier) < 3.2) return walkTo(LAYOUT.cashier, LAYOUT.cashier.ry ?? null)
-    if (dist(pt, LAYOUT.snacks) < 3.2) return walkTo(LAYOUT.snacks, LAYOUT.snacks.ry ?? null)
+    if (dist(pt, LAYOUT.cashier) < 3.2) return walkTo(LAYOUT.cashier, LAYOUT.cashier.ry ?? null, 'cashier')
+    if (dist(pt, LAYOUT.snacks) < 3.2) return walkTo(LAYOUT.snacks, LAYOUT.snacks.ry ?? null, 'snacks')
     if (dist(pt, LAYOUT.hallDoor) < 2.2) return walkTo(LAYOUT.hallEntry, LAYOUT.hallEntry.ry ?? null)
     walkTo(pt)
-  }, [walkTo])
+  }, [walkTo, standUp])
+  if (import.meta.env.DEV) (window as unknown as { __njFloor: unknown }).__njFloor = onFloor
 
   const onArrive = useCallback(() => {
     const m = me.current
@@ -147,13 +180,15 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
       m.sitOnArrive = true
       return
     }
+    const g = goal.current
+    goal.current = null
     if (st !== 'walk') return
-    if (dist(m, LAYOUT.cashier) < NEAR) {
+    if (g === 'cashier' || (!g && dist(m, LAYOUT.cashier) < NEAR)) {
       if (hasTicketRef.current) say('Ticket’s already in your pocket')
       else setStage('ticket')
-    } else if (dist(m, LAYOUT.snacks) < NEAR) {
+    } else if (g === 'snacks' || (!g && dist(m, LAYOUT.snacks) < NEAR)) {
       setStage('snacks')
-    } else if (zoneAt(LAYOUT, m) === 'hall') {
+    } else if (zoneAt(LAYOUT, m) === 'hall' && !mySeatRef.current) {
       setStage('seatmap')
     }
   }, [say])
@@ -240,6 +275,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
     setStage('toSeat')
   }
 
+  mySeatRef.current = mySeat
   const members = state?.members ?? []
   const others = members.filter((m) => m.id !== you && m.online && m.place !== 'player')
   useCinemaSound({ me, stage, lobbyOpen, hallOpen, scan, positions: room.positions, others: others.map((m) => m.id) })
@@ -258,7 +294,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
       : zone === 'street' ? 'doors'
         : !hasTicket ? 'cashier'
           : !inHall ? 'hallDoor'
-            : !mySeat ? 'seats' : null
+            : !mySeat || stage === 'walk' ? 'seats' : null
   const world: CinemaWorldProps = {
     quality, movieTitle: title, roomCode: code, seatTaken, highlight,
     hallDim: stage === 'seated' || stage === 'fly' ? 0.85 : inHall ? 0.25 : 0,
@@ -272,9 +308,12 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
   const objective: { text: string; go?: () => void } | null =
     stage !== 'walk' ? null
       : zone === 'street' ? { text: 'Tap the floor to walk · head inside', go: () => walkTo(LAYOUT.lobbyEntry) }
-        : !hasTicket ? { text: 'Get your ticket at the box office', go: () => walkTo(LAYOUT.cashier, LAYOUT.cashier.ry ?? null) }
+        : !hasTicket ? { text: 'Get your ticket at the box office', go: () => walkTo(LAYOUT.cashier, LAYOUT.cashier.ry ?? null, 'cashier') }
           : !inHall ? { text: snack ? 'Hall 1 is open — find your seat' : 'Snacks are optional · Hall 1 is open', go: () => walkTo(LAYOUT.hallEntry, LAYOUT.hallEntry.ry ?? null) }
-            : !mySeat ? { text: 'Pick your seat', go: () => setStage('seatmap') } : null
+            : !mySeat ? { text: 'Pick your seat', go: () => setStage('seatmap') }
+              : { text: `Back to seat ${mySeat}`, go: () => pickSeat(mySeat) }
+  highlightRef.current = highlight
+  objectiveRef.current = objective
 
   return (
     <div className={`njf-root${stage === 'fly' ? ' flying' : ''}`}>
@@ -303,7 +342,7 @@ function Intro({ code, title, identity, onIdentity, room, isHost, onSkip, onEnte
             </button>
           )}
           {stage === 'walk' && zone === 'lobby' && hasTicket && !snack && (
-            <button className="njf-glass njf-chip njf-obj" onClick={() => walkTo(LAYOUT.snacks, LAYOUT.snacks.ry ?? null)}>Snack counter →</button>
+            <button className="njf-glass njf-chip njf-obj" onClick={() => walkTo(LAYOUT.snacks, LAYOUT.snacks.ry ?? null, 'snacks')}>Snack counter →</button>
           )}
         </div>
         <div className="njf-hud-r">

@@ -123,3 +123,13 @@ export function seatPath(L: CinemaLayout, from: P, seat: Vec): P[] {
   const rowZ = seat.z - 0.7
   return [{ x: side, z: from.z }, { x: side, z: rowZ }, { x: seat.x, z: rowZ }, { x: seat.x, z: seat.z }]
 }
+
+/** standing up from a seat: step out to the walkway in front of the row, then along it to the centre aisle */
+export function leaveSeatPath(L: CinemaLayout, from: P): P[] {
+  const hall = L.zones.find((z) => z.id === 'hall')
+  if (!hall) return []
+  const xs = hall.polygon.map((p) => p[0])
+  const aisle = (Math.min(...xs) + Math.max(...xs)) / 2
+  const rowZ = from.z - 0.7
+  return [{ x: from.x, z: rowZ }, { x: aisle, z: rowZ }]
+}

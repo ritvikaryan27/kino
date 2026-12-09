@@ -12,7 +12,8 @@ import { Hall } from './Hall'
 
 type Target = NonNullable<CinemaWorldProps['highlight']>
 
-function targetPos(t: Target): [number, number] {
+/** where the pulsing checkpoint ring sits for each objective */
+export function targetPos(t: Target): [number, number] {
   switch (t) {
     case 'doors':
       return [LAYOUT.doors[0].at.x, LAYOUT.doors[0].at.z + 1.2]
