@@ -6,6 +6,10 @@ import { FOLDER_MIME, driveFetch, findFolder, getFile, listChildren, listReady, 
 import { baseOf, episodeTitle, extOf, isSub, isVideo, langLabel, parseTitle, qualityOf } from './parse';
 import { titleMeta } from './meta';
 import { decodeText, toVtt } from './subs';
+import { LIBRARY as SAMPLE_LIBRARY, filmById, isSampleId, metaOf as sampleMeta, videoUrl as sampleVideoUrl } from '../../shared/sample-films.ts';
+
+/** Google Drive is set up (all three secrets). Without it the library shows the sample films. */
+export const driveConfigured = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REFRESH_TOKEN);
 
 type Sub = { id: string; label: string };
 type Status = LibraryItem['status'];
@@ -308,9 +312,21 @@ export async function handleLibrary(req: Request, env: Env, _ctx: ExecutionConte
   if (p === '/api/meta') {
     const title = (url.searchParams.get('title') || '').trim().slice(0, 200);
     if (!title) return err(400, 'title needed');
+    if (!driveConfigured(env) && sampleMeta(title).synopsis) return json(sampleMeta(title));
     const year = Number(url.searchParams.get('year')) || undefined;
     const kind = url.searchParams.get('kind') === 'show' ? 'show' : 'movie';
     return json(await titleMeta(title, year, kind), { headers: { 'cache-control': 'private, max-age=3600' } });
+  }
+
+  // no Drive yet: the sample films
+  if (!driveConfigured(env)) {
+    if (p === '/api/library') return json(SAMPLE_LIBRARY);
+    const sm = /^\/api\/library\/([^/]+)$/.exec(p);
+    const sid = sm ? decodeURIComponent(sm[1]!) : '';
+    const film = filmById(sid);
+    const item = SAMPLE_LIBRARY.find((i) => i.id === sid);
+    if (!film || !item) return err(404, 'not found');
+    return json({ item, file: { name: item.name, size: item.size, mimeType: 'video/webm', durationSec: film.durationSec, width: 1280, height: 720 } });
   }
 
   if (p === '/api/library') {
@@ -406,6 +422,11 @@ export async function handleStream(req: Request, env: Env, _ctx: ExecutionContex
   const url = new URL(req.url);
   const id = mediaId(url, '/v/');
   if (!id || !(await verifyMediaUrl(env, 'v', id, url))) return err(403, 'link expired or invalid');
+  // a sample film: the browser fetches it from Wikimedia Commons directly
+  if (isSampleId(id)) {
+    const film = filmById(id);
+    return film ? Response.redirect(sampleVideoUrl(film), 302) : err(404, 'not found');
+  }
 
   const info = await getFile(env, id);
   if (!info || isDir(info)) return err(404, 'not found');

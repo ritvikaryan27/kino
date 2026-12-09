@@ -6,7 +6,7 @@ import {
 } from '../../../worker/src/plan-logic'
 import { CODE_RE, randomCode } from '../../../worker/src/words'
 import { GIPHY_API, mapGiphy, type GiphyRes } from '../../../worker/src/giphy-logic'
-import { LIBRARY, filmById, metaOf, videoUrl } from './data'
+import { LIBRARY, filmById, metaOf, videoUrl } from '../../../shared/sample-films'
 import { createDemoRoom, demoRoomSummary, isDemoHost, setDemoRoomMedia } from './rooms'
 
 /** The host PIN for the demo. The repo is public, so this is a convenience lock, not a secret. */

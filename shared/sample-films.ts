@@ -1,5 +1,6 @@
-// Demo library: Blender Foundation open movies (CC BY), streamed from Wikimedia Commons.
-import type { LibraryItem, TitleMeta } from '../../../shared/protocol'
+// Sample library: Blender Foundation open movies (CC BY), streamed from Wikimedia Commons.
+// Used by the GitHub Pages / Vercel demo, and by the real back end until Google Drive is set up.
+import type { LibraryItem, TitleMeta } from './protocol.ts'
 
 export interface DemoFilm {
   id: string
@@ -47,6 +48,7 @@ export const FILMS: DemoFilm[] = [
 ]
 
 export const filmById = (id: string) => FILMS.find((f) => f.id === id)
+export const isSampleId = (id: string) => id.startsWith('demo-')
 
 export const videoUrl = (f: DemoFilm) => `${C}${f.path}.720p.vp9.webm`
 
