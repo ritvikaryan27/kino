@@ -5,7 +5,6 @@ import type { Member } from '../../../shared/protocol'
 import type { RoomConn } from '../sync/useRoom'
 import type { SavedIdentity } from '../api'
 import { AVATARS } from '../cinema/contract'
-import CamPreview from '../live/CamPreview'
 import QR from '../ui/QR'
 import { backdropWord, duotone, fmtDur } from '../ui/format'
 import { IconCheck, IconLink, IconPlay, IconShare, Logo } from '../ui/icons'
@@ -127,10 +126,10 @@ export default function RoomLobby2D({ room, code, identity, isHost, onEnter3D }:
 
             <div className="nj-l2-side">
               <div className="nj-l2-cam">
-                <CamPreview name={me?.name || identity.name} color={me?.color || identity.color} size={136} />
+                <span aria-hidden="true" style={{ width: 64, height: 64, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 24, color: '#0d0b14', background: me?.color || identity.color }}>{(me?.name || identity.name || '?').trim().charAt(0).toUpperCase()}</span>
                 <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                   <div style={{ fontSize: 16, fontWeight: 600 }}>You · {me?.name || identity.name}</div>
-                  <div style={{ marginTop: 4, fontSize: 13, color: 'rgba(255,255,255,0.78)' }}>Your bubble floats beside the movie.</div>
+                  <div style={{ marginTop: 4, fontSize: 13, color: 'rgba(255,255,255,0.78)' }}>Your camera and mic turn on in your bubble when the movie starts.</div>
                 </div>
               </div>
 

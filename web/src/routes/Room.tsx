@@ -10,6 +10,7 @@ const CinemaIntro = lazy(() => import('../cinema/CinemaIntro'))
 import type { Identity } from '../cinema/contract'
 import SyncPlayer from '../player/SyncPlayer'
 import FaceBubbles from '../live/FaceBubbles'
+import DemoFaces from '../live/DemoFaces'
 import { PlayerRoomContext } from '../sync/playerContext'
 import ChatPanel from '../chat/ChatPanel'
 import AfterCredits from '../wrapped/AfterCredits'
@@ -236,7 +237,9 @@ function RoomPlayer({ room, code, identity, isHost }: { room: RoomConn; code: st
 
   const faces = room.you ? (
     <PlayerRoomContext.Provider value={{ state: room.state, you: room.you }}>
-      <FaceBubbles roomCode={code} identity={room.you} name={name} color={color} compact={narrow} />
+      {import.meta.env.VITE_DEMO === '1'
+        ? <DemoFaces roomCode={code} identity={room.you} name={name} color={color} compact={narrow} />
+        : <FaceBubbles roomCode={code} identity={room.you} name={name} color={color} compact={narrow} />}
     </PlayerRoomContext.Provider>
   ) : null
 

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import CamPreview from '../live/CamPreview'
 import { SWATCHES } from '../ui/rooms'
 import { IconArrowRight, IconCheck, IconHeadphones, Logo } from '../ui/icons'
 import type { RoomInfo } from './Room'
@@ -59,11 +58,8 @@ export default function RoomJoin({ code, info, onJoin }: { code: string; info: R
               <p className="nj-hint"><IconHeadphones size={20} /> Use headphones so the movie doesn't echo</p>
             </div>
             <div className="nj-join-right">
-              <span className="nj-label">Camera preview</span>
-              <div className="nj-cam-box">
-                <CamPreview name={trimmed || 'You'} color={color} size={220} />
-              </div>
-              <p className="nj-muted" style={{ margin: 0, fontSize: 13 }}>Only friends in this room see you.</p>
+              <span className="nj-label">Camera and mic</span>
+              <p className="nj-muted" style={{ margin: 0, fontSize: 13 }}>They turn on when the movie starts, in your bubble beside the screen. Only friends in this room see and hear you, and you can switch either off there.</p>
             </div>
             <div className="nj-join-foot">
               <button type="submit" className="nj-btn lg" disabled={!trimmed} style={{ minWidth: 240 }}>
