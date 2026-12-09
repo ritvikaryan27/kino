@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ServerMsg } from '../../../shared/protocol'
+import type { Wire } from './p2p'
 
 // minimal browser globals for the demo layer
 const store = new Map<string, string>()
@@ -11,6 +12,34 @@ Object.assign(globalThis, {
   },
   location: { origin: 'https://example.github.io', href: 'https://example.github.io/kino/' },
 })
+
+// in-memory stand-in for the p2p relays: every transport for a room code sees the others as peers
+const p2p = await import('./p2p')
+type Peer = { id: string; msg: ((w: Wire, from: string) => void)[]; join: ((id: string) => void)[]; left: ((id: string) => void)[] }
+const net = new Map<string, Peer[]>()
+let peerSeq = 0
+p2p.setTransportFactory((code) => {
+  const me: Peer = { id: `peer${++peerSeq}`, msg: [], join: [], left: [] }
+  const peers = net.get(code) ?? []
+  net.set(code, peers)
+  const later = (f: () => void) => setTimeout(f, 1)
+  for (const o of peers) later(() => { o.join.forEach((f) => f(me.id)); me.join.forEach((f) => f(o.id)) })
+  peers.push(me)
+  return {
+    send: (w, to) => {
+      const copy = JSON.parse(JSON.stringify(w)) as Wire
+      for (const o of net.get(code) ?? []) if (o !== me && (!to || o.id === to)) later(() => o.msg.forEach((f) => f(copy, me.id)))
+    },
+    onMessage: (cb) => { me.msg.push(cb) },
+    onPeerJoin: (cb) => { me.join.push(cb) },
+    onPeerLeave: (cb) => { me.left.push(cb) },
+    leave: () => {
+      net.set(code, (net.get(code) ?? []).filter((o) => o !== me))
+      for (const o of net.get(code) ?? []) later(() => o.left.forEach((f) => f(me.id)))
+    },
+  }
+})
+p2p.setFindTimeout(300)
 
 const { demoFetch, DEMO_PIN } = await import('./server')
 const { DemoSocket } = await import('./rooms')
@@ -80,11 +109,45 @@ describe('demo API', () => {
     expect((await call(`/api/rooms/${code}`)).body.members).toBe(0)
   })
 
-  it('unknown room: summary 404 and the socket is told it closed', async () => {
+  it('unknown room: no host answers, so summary 404 and the socket is told it closed', async () => {
     expect((await call('/api/rooms/NOPE-ROOM')).status).toBe(404)
     const c = connect('NOPE-ROOM')
-    await wait()
+    await wait(400)
     expect(c.got[0]).toMatchObject({ t: 'error', code: 'expired' })
+  })
+
+  it("a friend on another device joins through the host's browser", async () => {
+    await post('/api/auth', { pin: DEMO_PIN })
+    const { body: { code } } = await post('/api/rooms', { fileId: 'demo-spring', title: 'Spring' })
+    // the host is in the room in this "browser"
+    const host = connect(code)
+    await wait()
+    host.send({ t: 'hello', name: 'Asha', color: '#ff8866' })
+    await wait()
+
+    // the friend's "browser": its own link to the room (no local copy)
+    const link = p2p.linkFor(code)
+    const summary = await link.find(1000)
+    expect(summary).toMatchObject({ exists: true, title: 'Spring', members: 1 })
+    const frames: ServerMsg[] = []
+    let closedWith = 0
+    expect(link.open('friend-1', { onFrame: (d) => frames.push(JSON.parse(d)), onClosed: (c) => { closedWith = c } })).toBe(true)
+    link.send('friend-1', JSON.stringify({ t: 'hello', name: 'Ben', color: '#66aaff' }))
+    await wait()
+    const welcome = frames.find((m) => m.t === 'welcome')
+    expect(welcome && welcome.t === 'welcome' && welcome.state.members.map((m) => [m.name, m.role])).toEqual([['Asha', 'host'], ['Ben', 'guest']])
+    // the host sees Ben arrive, and chat flows both ways
+    expect(host.got.some((m) => m.t === 'state' && m.state.members.length === 2)).toBe(true)
+    link.send('friend-1', JSON.stringify({ t: 'chat', text: 'popcorn ready' }))
+    host.send({ t: 'chat', text: 'starting soon' })
+    await wait()
+    expect(host.got.some((m) => m.t === 'chat' && m.msg.text === 'popcorn ready')).toBe(true)
+    expect(frames.some((m) => m.t === 'chat' && m.msg.text === 'starting soon')).toBe(true)
+    // the friend leaves: the host's room marks Ben offline
+    link.close('friend-1')
+    await wait()
+    expect((await call(`/api/rooms/${code}`)).body.members).toBe(1)
+    expect(closedWith).toBe(0)
   })
 
   it('planner: create, vote, rsvp, calendar file', async () => {

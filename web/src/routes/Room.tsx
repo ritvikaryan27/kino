@@ -105,6 +105,15 @@ export default function Room() {
   }
 
   if (missing || room.error === 'expired') {
+    // demo build: rooms live in the host's browser, so "not found" usually means the host's Kino is closed
+    if (import.meta.env.VITE_DEMO === '1') {
+      return (
+        <ErrorPage kind="expired" context="Opening a room link" title="Can't reach this room" body={`Room ${code} only runs while the host has Kino open. Ask the host to open Kino, then try again. Room links last 12 hours.`}>
+          <button type="button" className="nj-btn" onClick={() => location.reload()}>Try again</button>
+          <Link to="/" className="nj-btn">Back to start</Link>
+        </ErrorPage>
+      )
+    }
     return (
       <ErrorPage kind="expired" context="Opening a room link" title="This link has expired" body={`Room ${code} doesn't exist any more. Room links last 12 hours — ask the host for a new one.`}>
         <Link to="/" className="nj-btn">Back to start</Link>

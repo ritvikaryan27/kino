@@ -88,7 +88,7 @@ export async function demoFetch(url: URL, init: RequestInit): Promise<Response> 
     const code = decodeURIComponent(seg[3] || '').toUpperCase()
     if (!CODE_RE.test(code)) return json({ exists: false, error: 'No such room.' }, 404)
     if (seg.length === 4) {
-      const s = demoRoomSummary(code)
+      const s = await demoRoomSummary(code)
       return s ? json(s) : json({ exists: false, error: 'No such room.' }, 404)
     }
     if (seg[4] === 'media' && m === 'POST') {

@@ -1,7 +1,7 @@
 // Demo mode (VITE_DEMO=1, used for the GitHub Pages build): no server, so /api/* requests, the room
 // WebSocket and /api/* download links are answered in the browser by ./server and ./rooms.
 import { demoFetch } from './server'
-import { DemoSocket } from './rooms'
+import { DemoSocket, serveStoredRooms } from './rooms'
 
 const isApi = (u: URL) => u.origin === location.origin && u.pathname.startsWith('/api/')
 
@@ -25,6 +25,9 @@ export function installDemo() {
   Object.assign(Patched, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 })
   Patched.prototype = RealWS.prototype
   window.WebSocket = Patched
+
+  // keep serving this browser's rooms so friends can join while Kino is open
+  serveStoredRooms()
 
   // <a href="/api/…" download> (e.g. "Add to calendar"): fetch it from the demo API and save the file
   document.addEventListener('click', (e) => {
