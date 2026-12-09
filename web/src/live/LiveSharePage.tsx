@@ -120,7 +120,7 @@ function Sharer() {
       setRoom(r)
       setPhase('live')
     } catch (e) {
-      console.warn('[nightjar] live share failed:', e)
+      console.warn('[kino] live share failed:', e)
       stream.getTracks().forEach((t) => t.stop())
       void r.disconnect()
       streamRef.current = null
@@ -206,7 +206,7 @@ function Sharer() {
             {!live && phase !== 'starting' && (
               <div className="nj-live-empty">
                 <p><strong>Share a Chrome tab to send its sound.</strong> Pick the tab with the movie and tick "Also share tab audio".</p>
-                <p className="nj-muted nj-small">Sites with DRM (Netflix, Prime Video and similar) show black when shared. That is the site, not Nightjar.</p>
+                <p className="nj-muted nj-small">Sites with DRM (Netflix, Prime Video and similar) show black when shared. That is the site, not Kino.</p>
               </div>
             )}
             {live && <span className="nj-chip nj-chip-r nj-tabnum">{stats && stats.h ? `${stats.h}p${stats.fps}` : q.sub}</span>}

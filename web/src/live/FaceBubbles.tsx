@@ -40,12 +40,12 @@ function FaceBubblesInner({ roomCode, identity, name, color, compact, publishCam
         await r.connect(url, token)
         if (cancelled) { void r.disconnect(); return }
         setRoom(r)
-        await r.localParticipant.setMicrophoneEnabled(true).catch((e) => console.warn('[nightjar] mic unavailable:', e))
+        await r.localParticipant.setMicrophoneEnabled(true).catch((e) => console.warn('[kino] mic unavailable:', e))
         if (publishCamera !== false) {
-          await r.localParticipant.setCameraEnabled(true).catch((e) => console.warn('[nightjar] camera unavailable:', e))
+          await r.localParticipant.setCameraEnabled(true).catch((e) => console.warn('[kino] camera unavailable:', e))
         }
       } catch (e) {
-        if (!cancelled) { console.warn('[nightjar] face bubbles unavailable:', e); setRoom(null) }
+        if (!cancelled) { console.warn('[kino] face bubbles unavailable:', e); setRoom(null) }
       }
     })()
     return () => { cancelled = true; void r.disconnect() }
@@ -89,7 +89,7 @@ export function FaceList({ room, localColor, compact, label = 'People in the roo
     try {
       if (kind === 'cam') await lp.setCameraEnabled(!lp.isCameraEnabled)
       else await lp.setMicrophoneEnabled(!lp.isMicrophoneEnabled)
-    } catch (e) { console.warn('[nightjar] toggle failed:', e) }
+    } catch (e) { console.warn('[kino] toggle failed:', e) }
     setBusy(false)
   }
 

@@ -1,4 +1,4 @@
-/* Nightjar walk-in (flow lane) — Liquid Glass over the 3D canvas */
+/* Kino walk-in (flow lane) — Liquid Glass over the 3D canvas */
 .njf-root { position: fixed; inset: 0; overflow: hidden; background: var(--ink, #0D0B14); color: var(--text, #F3EFF8); font-family: var(--font-body, system-ui); z-index: 10; }
 .njf-canvas { position: absolute !important; inset: 0; touch-action: none; }
 .njf-glass {

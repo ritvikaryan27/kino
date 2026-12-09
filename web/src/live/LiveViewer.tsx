@@ -90,7 +90,7 @@ function Viewer({ code, name, color }: { code: string; name: string; color: stri
         sync()
       } catch (e) {
         if (cancelled) return
-        console.warn('[nightjar] live viewer failed:', e)
+        console.warn('[kino] live viewer failed:', e)
         const st = (e as { status?: number })?.status
         setErrMsg(st === 400 ? 'That Live Share link is not valid.' : st === 503 ? 'Live Share is not set up yet.' : 'Could not reach the stream. Check your connection and reload.')
         setState('error')

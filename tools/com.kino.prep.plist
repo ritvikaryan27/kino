@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Template: replace /PATH/TO/nightjar, copy to ~/Library/LaunchAgents/, then
-     launchctl load ~/Library/LaunchAgents/com.nightjar.prep.plist -->
+<!-- Template: replace /PATH/TO/kino, copy to ~/Library/LaunchAgents/, then
+     launchctl load ~/Library/LaunchAgents/com.kino.prep.plist -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.nightjar.prep</string>
+  <string>com.kino.prep</string>
   <key>ProgramArguments</key>
   <array>
     <string>/opt/homebrew/bin/node</string>
-    <string>/PATH/TO/nightjar/tools/prep.mjs</string>
+    <string>/PATH/TO/kino/tools/prep.mjs</string>
   </array>
   <key>WorkingDirectory</key>
-  <string>/PATH/TO/nightjar</string>
+  <string>/PATH/TO/kino</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
@@ -23,8 +23,8 @@
   <key>KeepAlive</key>
   <true/>
   <key>StandardOutPath</key>
-  <string>/tmp/nightjar-prep.log</string>
+  <string>/tmp/kino-prep.log</string>
   <key>StandardErrorPath</key>
-  <string>/tmp/nightjar-prep.log</string>
+  <string>/tmp/kino-prep.log</string>
 </dict>
 </plist>

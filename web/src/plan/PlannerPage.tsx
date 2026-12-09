@@ -166,7 +166,7 @@ export default function PlannerPage() {
     <div className="lg-page"><Blobs />
       <div className="lg-wrap">
         <header className="lg-top">
-          <Link to="/host/library" className="lg-brand"><Emoji id="moon_owl" size={26} /> Nightjar</Link>
+          <Link to="/host/library" className="lg-brand"><Emoji id="moon_owl" size={26} /> Kino</Link>
           <span className="lg-spacer" />
           <Link to="/host/library" className="lg-btn">Library</Link>
         </header>

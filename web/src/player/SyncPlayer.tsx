@@ -632,7 +632,7 @@ export default function SyncPlayer({ room, children, onToggleChat, unreadChat = 
         {src && audioUrl && <audio key={`${src.fileId}:${track?.lang ?? ''}`} ref={audioRef} src={audioUrl} preload="auto" hidden onError={onAudioError} onCanPlay={slave} onLoadedMetadata={slave} />}
 
         <Floaters items={floaters} />
-        {state && <RoomPill code={state.code} title={media?.title ?? 'Nightjar'} />}
+        {state && <RoomPill code={state.code} title={media?.title ?? 'Kino'} />}
         {state && <SoundToggle className="nj-sfx-player" />}
         {toast && !waiting && !brk && state ? <Toast key={toast.id} ev={toast.ev} members={state.members} long={long} />
           : reactToast && !waiting && !brk && state ? <ReactToast key={reactToast.id} r={reactToast.r} members={state.members} /> : null}

@@ -78,7 +78,7 @@ export default function RoomLobby2D({ room, code, identity, isHost, onEnter3D }:
     try { await navigator.clipboard.writeText(what === 'link' ? link : code); setCopied(what); setTimeout(() => setCopied(null), 1800) } catch { /* clipboard blocked */ }
   }
   const share = async () => {
-    if (navigator.share) { try { await navigator.share({ title: `Watch ${title} on Nightjar`, url: link }) } catch { /* cancelled */ } }
+    if (navigator.share) { try { await navigator.share({ title: `Watch ${title} on Kino`, url: link }) } catch { /* cancelled */ } }
     else copy('link')
   }
 
@@ -86,7 +86,7 @@ export default function RoomLobby2D({ room, code, identity, isHost, onEnter3D }:
     <div className="nj-page tint-emerald">
       <header className="nj-topbar">
         <div className="nj-wrap nj-topbar-in" style={{ maxWidth: 1320 }}>
-          <Link to={isHost ? '/host/library' : '/'} className="nj-logo" aria-label={isHost ? 'Back to library' : 'Nightjar home'}><Logo /><span>Nightjar</span></Link>
+          <Link to={isHost ? '/host/library' : '/'} className="nj-logo" aria-label={isHost ? 'Back to library' : 'Kino home'}><Logo /><span>Kino</span></Link>
           {isHost && (
             <nav aria-label="Breadcrumb" className="nj-crumbs">
               <Link to="/host/library">Library</Link><span aria-hidden="true">›</span><span aria-current="page">Room lobby</span>

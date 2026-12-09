@@ -1,4 +1,4 @@
-// Nightjar sync protocol: the ONE contract between the browser and the Room Durable Object.
+// Kino sync protocol: the ONE contract between the browser and the Room Durable Object.
 // Every lane codes against this file. Change it only in the main branch.
 
 export const SYNC = {
@@ -23,7 +23,7 @@ export const SYNC = {
 export type Role = 'host' | 'guest';
 export type ControlMode = 'everyone' | 'host';
 export type Phase = 'lobby' | 'countdown' | 'playing' | 'ended';
-/** a Nightjar emoji id, a legacy kind or 'popcorn' — validated against shared/emoji.ts REACTION_IDS */
+/** a Kino emoji id, a legacy kind or 'popcorn' — validated against shared/emoji.ts REACTION_IDS */
 export type ReactionKind = string;
 /** low-poly avatar ids a1…a8 (see web/src/cinema/contract.ts) */
 export type AvatarId = string;
@@ -218,7 +218,7 @@ export interface LibraryItem {
   modified: string; // ISO
   /** 'ready' = plays in Chrome as-is or has an audio sidecar; 'prep' = needs an audio track */
   status: 'ready' | 'prep' | 'unknown';
-  audioId?: string; // sidecar file id in "Nightjar Ready"
+  audioId?: string; // sidecar file id in "Kino Ready"
   /** every prepared audio language (v2) */
   audioTracks?: AudioTrack[];
   subs?: { id: string; label: string }[];
@@ -243,7 +243,7 @@ export interface CreateRoomReq {
   audioId?: string;
   subsId?: string;
   subsLabel?: string;
-  /** v2: all prepared languages (ids in "Nightjar Ready") */
+  /** v2: all prepared languages (ids in "Kino Ready") */
   audioTracks?: AudioTrack[];
 }
 export interface CreateRoomRes { code: string }
@@ -269,7 +269,7 @@ export interface PrepJob {
 }
 
 // ---------- v2 HTTP shapes ----------
-/** a prepared audio language for a title (sidecar file `<fileId>.<lang>.m4a` in "Nightjar Ready") */
+/** a prepared audio language for a title (sidecar file `<fileId>.<lang>.m4a` in "Kino Ready") */
 export interface AudioTrack { lang: LangCode; label: string; id: string }
 
 /** GET /api/gifs?q=&room=CODE (q empty = trending) */

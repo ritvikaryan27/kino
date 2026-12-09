@@ -37,7 +37,7 @@ export interface LibraryInput {
   top: DriveFile[];
   /** children of each folder, by folder id (two levels) */
   children: Map<string, DriveFile[]>;
-  /** files in "Nightjar Ready" */
+  /** files in "Kino Ready" */
   ready: DriveFile[];
 }
 
@@ -86,7 +86,7 @@ export function sortTracks(tracks: AudioTrack[]): AudioTrack[] {
   return [...tracks].sort((a, b) => langRank(a.lang) - langRank(b.lang) || a.lang.localeCompare(b.lang));
 }
 
-/** Audio sidecars per video file id, from the "Nightjar Ready" listing. A v2 `.eng.m4a` beats a legacy `.en.m4a`. */
+/** Audio sidecars per video file id, from the "Kino Ready" listing. A v2 `.eng.m4a` beats a legacy `.en.m4a`. */
 export function sidecars(ready: DriveFile[]): Map<string, AudioTrack[]> {
   const by = new Map<string, Map<string, { id: string; legacy: boolean }>>();
   for (const f of ready) {
@@ -104,7 +104,7 @@ export function sidecars(ready: DriveFile[]): Map<string, AudioTrack[]> {
 
 /** Shape Drive listings into the library. Pure, so it can be tested without Drive. */
 export function buildLibrary(input: LibraryInput): Library {
-  // "Nightjar Ready": <fileId>.<lang>.m4a (audio sidecars), <fileId>.<lang>.srt|.vtt (subtitles)
+  // "Kino Ready": <fileId>.<lang>.m4a (audio sidecars), <fileId>.<lang>.srt|.vtt (subtitles)
   const audio = sidecars(input.ready);
   const readySubs = new Map<string, Sub[]>();
   for (const f of input.ready) {

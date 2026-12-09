@@ -1,10 +1,10 @@
-// After the credits: rate the film (stars + tags), see the group score, and get the shareable "Nightjar Wrapped" card.
+// After the credits: rate the film (stars + tags), see the group score, and get the shareable "Kino Wrapped" card.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toBlob, toPng } from 'html-to-image'
 import type { RoomConn } from '../sync/useRoom'
 import { Emoji } from '../emoji'
-import { NIGHTJAR_EMOJI } from '../../../shared/emoji'
+import { KINO_EMOJI } from '../../../shared/emoji'
 import { Blobs, Face, fmtClock, fmtDur } from '../plan/common'
 import { computeWrapped, groupScore, sparkPath } from './stats'
 
@@ -12,7 +12,7 @@ export interface AfterCreditsProps { room: RoomConn; isHost: boolean }
 
 const TAGS = ['Tense', 'Funny', 'Iconic score', 'Rewatchable', 'Slow', 'Twisty']
 const WORDS = ['', 'Not for us', 'Meh', 'Pretty good', 'Really good', 'All-timer']
-const isEmojiId = (k: string) => (NIGHTJAR_EMOJI as readonly string[]).includes(k)
+const isEmojiId = (k: string) => (KINO_EMOJI as readonly string[]).includes(k)
 
 function Star({ fill, idx, onPick }: { fill: number; idx: number; onPick: (v: number) => void }) {
   const gid = `lg-star-${idx}`
@@ -72,19 +72,19 @@ export default function AfterCredits({ room, isHost }: AfterCreditsProps) {
       const url = await toPng(cardRef.current, imgOpts)
       const a = document.createElement('a')
       a.href = url
-      a.download = 'nightjar-wrapped.png'
+      a.download = 'kino-wrapped.png'
       a.click()
     } catch { flash('Could not make the image') }
   }
   async function shareCard() {
-    const text = `Nightjar Wrapped · ${title}: ${fmtDur(wrapped.watchedSec)} together, ${wrapped.totalReactions} reactions${group.avg ? `, group score ${group.avg}★` : ''}. ${location.origin}`
+    const text = `Kino Wrapped · ${title}: ${fmtDur(wrapped.watchedSec)} together, ${wrapped.totalReactions} reactions${group.avg ? `, group score ${group.avg}★` : ''}. ${location.origin}`
     try {
       if (cardRef.current && navigator.share && navigator.canShare) {
         const blob = await toBlob(cardRef.current, imgOpts)
-        const file = blob ? new File([blob], 'nightjar-wrapped.png', { type: 'image/png' }) : null
-        if (file && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Nightjar Wrapped', text }); return }
+        const file = blob ? new File([blob], 'kino-wrapped.png', { type: 'image/png' }) : null
+        if (file && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Kino Wrapped', text }); return }
       }
-      if (navigator.share) { await navigator.share({ title: 'Nightjar Wrapped', text }); return }
+      if (navigator.share) { await navigator.share({ title: 'Kino Wrapped', text }); return }
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return
     }
@@ -98,7 +98,7 @@ export default function AfterCredits({ room, isHost }: AfterCreditsProps) {
     <div className="lg-page"><Blobs />
       <div className="lg-wrap">
         <header className="lg-top">
-          <span className="lg-brand"><Emoji id="moon_owl" size={26} /> Nightjar</span>
+          <span className="lg-brand"><Emoji id="moon_owl" size={26} /> Kino</span>
           {state?.code && <span className="lg-pill">Room {state.code}</span>}
           <span className="lg-spacer" />
           <span className="lg-small lg-muted">After the credits</span>
@@ -161,7 +161,7 @@ export default function AfterCredits({ room, isHost }: AfterCreditsProps) {
           <div className="lg-stack" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <div ref={cardRef} className="lg-wrapped">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, letterSpacing: '0.14em' }}>
-                <Emoji id="moon_owl" size={22} /> NIGHTJAR WRAPPED
+                <Emoji id="moon_owl" size={22} /> KINO WRAPPED
               </div>
               <div style={{ fontFamily: 'Bricolage Grotesque', fontWeight: 800, fontSize: 32, lineHeight: 1.02, margin: '14px 0 4px' }}>{title}</div>
               <div className="k">{dateLabel}{state?.code ? ` · ${state.code}` : ''}</div>
@@ -219,7 +219,7 @@ export default function AfterCredits({ room, isHost }: AfterCreditsProps) {
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 16 }} className="k">
-                <span>{location.host || 'nightjar.sidhyarth.com'}</span>
+                <span>{location.host || 'kino'}</span>
                 <span>{group.avg ? `Group score ${group.avg} ★` : ''}</span>
               </div>
             </div>

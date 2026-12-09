@@ -1,4 +1,4 @@
-// The whole NIGHTJAR cinema: night street → lobby → Hall 1, laid out along −z exactly as LAYOUT (./layout.ts).
+// The whole KINO cinema: night street → lobby → Hall 1, laid out along −z exactly as LAYOUT (./layout.ts).
 // Rendered inside the flow lane's <Canvas>. Sets scene background + fog.
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'

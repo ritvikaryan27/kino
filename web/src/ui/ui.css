@@ -1,4 +1,4 @@
-/* Nightjar shared UI — Velvet theme (uses tokens.css variables) */
+/* Kino shared UI — Velvet theme (uses tokens.css variables) */
 .nj-page { min-height: 100%; color: var(--text); display: flex; flex-direction: column; }
 .nj-wrap { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 32px; }
 .nj-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

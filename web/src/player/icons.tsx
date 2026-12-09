@@ -86,6 +86,6 @@ export const KernelIcon = ({ size = 18 }: P) => (
   </svg>
 )
 
-/** v1 reaction kinds → the Nightjar emoji drawn for them */
+/** v1 reaction kinds → the Kino emoji drawn for them */
 export const LEGACY_TO_NJ: Record<string, string> = { laugh: 'nj_lol', fire: 'fire_scene', shock: 'nj_scream', heart: 'nj_heart', popcorn: 'popcorn_spill' }
 export const njEmojiFor = (kind: string) => LEGACY_TO_NJ[kind] ?? kind

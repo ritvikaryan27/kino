@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Nightjar "Make it playable" helper — runs on the host's Mac.
+// Kino "Make it playable" helper — runs on the host's Mac.
 // Polls the Worker queue, makes one AAC stereo audio sidecar per language, `<fileId>.<lang3>.m4a`
 // (eng, hin, tam, …), for a movie on the shared drive — all in one pass over the file — and uploads
-// them to the "Nightjar Ready" folder. No npm deps; needs ffmpeg + ffprobe.
+// them to the "Kino Ready" folder. No npm deps; needs ffmpeg + ffprobe.
 //
 //   node tools/prep.mjs                       # config from tools/prep.env or env vars
 //   node tools/prep.mjs --dev-vars .dev.vars --url http://localhost:8806
@@ -144,7 +144,7 @@ export function planAudio(probe, langs = 'all') {
   return { tracks, detail };
 }
 
-/** Sidecar file name in "Nightjar Ready": `<fileId>.<lang3>.m4a` (test mode: `<fileId>.<lang3>.test.m4a`). */
+/** Sidecar file name in "Kino Ready": `<fileId>.<lang3>.m4a` (test mode: `<fileId>.<lang3>.test.m4a`). */
 export const sidecarName = (fileId, l, test = false) => `${fileId}.${l}${test ? '.test' : ''}.m4a`;
 
 /** One ffmpeg run, one AAC stereo 192k .m4a per track (`outs[i]` for `tracks[i]`), reading the movie from stdin. */
@@ -180,7 +180,7 @@ export function fmtEta(sec) {
 // ---------------------------------------------------------------- config
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const KEYS = ['NIGHTJAR_URL', 'PREP_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'DRIVE_ID', 'READY_FOLDER', 'PREP_HOST'];
+const KEYS = ['KINO_URL', 'PREP_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'DRIVE_ID', 'READY_FOLDER', 'PREP_HOST'];
 
 function parseArgs(argv) {
   const a = { once: false, maxSeconds: 0, devVars: '', url: '', env: '' };
@@ -203,13 +203,13 @@ function loadConfig(args) {
   if (existsSync(envFile)) Object.assign(cfg, parseEnvFile(readFileSync(envFile, 'utf8')));
   if (args.devVars) Object.assign(cfg, parseEnvFile(readFileSync(args.devVars, 'utf8')));
   for (const k of KEYS) if (process.env[k]) cfg[k] = process.env[k];
-  if (args.url) cfg.NIGHTJAR_URL = args.url;
+  if (args.url) cfg.KINO_URL = args.url;
   cfg.DRIVE_ID ||= '0AL5QrgulXaTeUk9PVA';
-  cfg.READY_FOLDER ||= 'Nightjar Ready';
+  cfg.READY_FOLDER ||= 'Kino Ready';
   cfg.PREP_HOST ||= hostname().replace(/\.local$/, '');
-  const missing = ['NIGHTJAR_URL', 'PREP_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN'].filter((k) => !cfg[k]);
+  const missing = ['KINO_URL', 'PREP_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN'].filter((k) => !cfg[k]);
   if (missing.length) { console.error(`missing config: ${missing.join(', ')} (tools/prep.env or env vars)`); process.exit(2); }
-  cfg.NIGHTJAR_URL = cfg.NIGHTJAR_URL.replace(/\/+$/, '');
+  cfg.KINO_URL = cfg.KINO_URL.replace(/\/+$/, '');
   return cfg;
 }
 
@@ -383,7 +383,7 @@ function transcode(cfg, fileId, argv, durationSec, onProgress, ctl) {
 
 async function api(cfg, path, init = {}) {
   const sep = path.includes('?') ? '&' : '?';
-  return fetch(`${cfg.NIGHTJAR_URL}${path}${sep}host=${encodeURIComponent(cfg.PREP_HOST)}`, {
+  return fetch(`${cfg.KINO_URL}${path}${sep}host=${encodeURIComponent(cfg.PREP_HOST)}`, {
     ...init,
     headers: { 'x-prep-key': cfg.PREP_KEY, ...(init.body ? { 'content-type': 'application/json' } : {}), ...(init.headers || {}) },
   });
@@ -410,7 +410,7 @@ let stopping = false;
 
 async function processJob(cfg, args, job) {
   const ctl = { kill: () => {} };
-  const tmp = mkdtempSync(join(tmpdir(), 'nightjar-prep-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'kino-prep-'));
   current = { job, ctl, tmp };
   const label = job.title.slice(0, 40);
   const t0 = Date.now();
@@ -491,7 +491,7 @@ async function main() {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 
-  console.log(`nightjar prep helper · ${cfg.NIGHTJAR_URL} · host ${cfg.PREP_HOST}${args.maxSeconds ? ` · TEST ${args.maxSeconds}s` : ''}`);
+  console.log(`kino prep helper · ${cfg.KINO_URL} · host ${cfg.PREP_HOST}${args.maxSeconds ? ` · TEST ${args.maxSeconds}s` : ''}`);
   let warned = false;
   while (!stopping) {
     let job = null;

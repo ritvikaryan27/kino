@@ -1,4 +1,4 @@
-// Nightjar Wrapped: numbers computed from what the room already knows (pure; tested).
+// Kino Wrapped: numbers computed from what the room already knows (pure; tested).
 import type { Member, Rating, Reaction, RoomState } from '../../../shared/protocol'
 
 export const LAUGH_KINDS = ['nj_lol', 'laugh']

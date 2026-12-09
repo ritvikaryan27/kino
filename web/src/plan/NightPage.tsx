@@ -48,7 +48,7 @@ export default function NightPage() {
     return () => clearInterval(t)
   }, [load])
 
-  useEffect(() => { if (night) document.title = `${night.title} · Nightjar` }, [night])
+  useEffect(() => { if (night) document.title = `${night.title} · Kino` }, [night])
 
   const myVoteKey = night && name ? findKey(night.votes, name) : undefined
   const myVotes = (night && myVoteKey ? night.votes[myVoteKey] : undefined) || []
@@ -104,7 +104,7 @@ export default function NightPage() {
           <div className="lg-glass lg-pad lg-stack">
             <h1 className="lg-h2">This movie night isn't around</h1>
             <p className="lg-muted">The link may be old, or the host deleted it. Ask them for a fresh one.</p>
-            <Link className="lg-btn" to="/">Go to Nightjar</Link>
+            <Link className="lg-btn" to="/">Go to Kino</Link>
           </div>
         </div>
       </div>
@@ -133,7 +133,7 @@ export default function NightPage() {
     <div className="lg-page"><Blobs />
       <div className="lg-wrap" style={{ maxWidth: 980 }}>
         <header className="lg-top">
-          <Link to="/" className="lg-brand"><Emoji id="moon_owl" size={26} /> Nightjar</Link>
+          <Link to="/" className="lg-brand"><Emoji id="moon_owl" size={26} /> Kino</Link>
           <span className="lg-spacer" />
           {name && <span className="lg-row lg-small lg-muted"><Face name={name} size={26} /> {name} <button type="button" className="lg-btn" style={{ minHeight: 32, padding: '0 12px', fontSize: 13 }} onClick={() => { setDraft(name); pendingRef.current = null; setAskName(true) }}>Change</button></span>}
         </header>

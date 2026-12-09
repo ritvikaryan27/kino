@@ -1,4 +1,4 @@
-/* Nightjar Pack — emoji + grid */
+/* Kino Pack — emoji + grid */
 .nj-emo { display: inline-block; vertical-align: middle; overflow: visible; flex: none; }
 .nj-emo-missing { font-family: var(--font-mono, monospace); opacity: 0.8; }
 

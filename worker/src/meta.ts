@@ -1,7 +1,7 @@
 // Title details from keyless sources: TVmaze (shows), Wikipedia + Wikidata (films, scores). Never throws.
 import type { TitleMeta } from '../../shared/protocol';
 
-const UA = 'Nightjar/0.1 (private watch party)';
+const UA = 'Kino/0.1 (private watch party)';
 const cache = new Map<string, { until: number; meta: TitleMeta }>();
 
 type Got = { data: any; throttled: boolean };
@@ -208,7 +208,7 @@ export async function titleMeta(title: string, year: number | undefined, kind: '
   const c = cache.get(key);
   if (c && Date.now() < c.until) return c.meta;
   const edge = edgeCache();
-  const edgeKey = `https://meta.nightjar.invalid/v2/${encodeURIComponent(key)}`;
+  const edgeKey = `https://meta.kino.invalid/v2/${encodeURIComponent(key)}`;
   try {
     const hit = await edge?.match(edgeKey);
     if (hit) {

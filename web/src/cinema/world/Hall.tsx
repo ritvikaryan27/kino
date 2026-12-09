@@ -135,7 +135,7 @@ function Screen({ movieTitle, roomCode, dim }: { movieTitle: string; roomCode: s
     ctx.fillStyle = '#2B3F8C'
     fitText(ctx, (movieTitle || 'Tonight').toUpperCase(), cw / 2, ch * 0.44, cw * 0.86, 96, 900)
     ctx.fillStyle = '#5A6FB0'
-    fitText(ctx, `NIGHTJAR · ROOM ${roomCode || '----'}`, cw / 2, ch * 0.66, cw * 0.8, 34, 700)
+    fitText(ctx, `KINO · ROOM ${roomCode || '----'}`, cw / 2, ch * 0.66, cw * 0.8, 34, 700)
   }, [movieTitle, roomCode])
   const m = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), [tex])
   const light = useRef<THREE.PointLight>(null)

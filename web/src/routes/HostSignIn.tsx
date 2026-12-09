@@ -35,7 +35,7 @@ export default function HostSignIn() {
       setPin('')
       if (st === 429) setError('Too many tries. Wait a few minutes, then try again.')
       else if (st === 401) { setError("That PIN isn't right."); setShake((n) => n + 1); sfx.play('buzz', { volume: 0.35 }) }
-      else setError("Couldn't reach Nightjar. Check your connection and try again.")
+      else setError("Couldn't reach Kino. Check your connection and try again.")
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -73,7 +73,7 @@ export default function HostSignIn() {
     <div className="nj-page tint-warm">
       <header className="nj-topbar">
         <div className="nj-wrap nj-topbar-in" style={{ maxWidth: 1120, justifyContent: 'space-between' }}>
-          <Link to="/" className="nj-logo" aria-label="Nightjar home"><Logo /><span>Nightjar</span></Link>
+          <Link to="/" className="nj-logo" aria-label="Kino home"><Logo /><span>Kino</span></Link>
           <Link to="/" className="g-btn"><IconArrowLeft /> Back to home</Link>
         </div>
       </header>

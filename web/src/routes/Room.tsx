@@ -94,8 +94,8 @@ export default function Room() {
 
   useEffect(() => {
     const t = st?.media?.title || info?.title
-    document.title = t ? `${t} · Nightjar` : `Room ${code} · Nightjar`
-    return () => { document.title = 'Nightjar — movie night, in sync' }
+    document.title = t ? `${t} · Kino` : `Room ${code} · Kino`
+    return () => { document.title = 'Kino — movie night, in sync' }
   }, [st?.media?.title, info?.title, code])
 
   const pickIdentity = (id: Identity | { name: string; color: string; avatar?: string }) => {
@@ -194,7 +194,7 @@ function RoomBar({ code, title, isHost, children }: { code: string; title?: stri
   return (
     <header className="nj-topbar nj-roombar">
       <div className="nj-wrap nj-topbar-in">
-        <Link to={isHost ? '/host/library' : '/'} className="nj-logo" aria-label={isHost ? 'Nightjar library' : 'Nightjar home'}><Logo size={32} /></Link>
+        <Link to={isHost ? '/host/library' : '/'} className="nj-logo" aria-label={isHost ? 'Kino library' : 'Kino home'}><Logo size={32} /></Link>
         <p className="nj-roombar-title">
           <span className="g-pill" style={{ letterSpacing: '0.12em' }}>{code}</span>
           {title && <span className="nj-ellipsis">{title}</span>}

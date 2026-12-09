@@ -69,7 +69,7 @@ export function TrackAudio({ track }: { track: Track }) {
 export class Quiet extends Component<{ children: ReactNode; label: string }, { broken: boolean }> {
   state = { broken: false }
   static getDerivedStateFromError() { return { broken: true } }
-  componentDidCatch(e: unknown) { console.warn(`[nightjar] ${this.props.label} disabled:`, e) }
+  componentDidCatch(e: unknown) { console.warn(`[kino] ${this.props.label} disabled:`, e) }
   render() { return this.state.broken ? null : this.props.children }
 }
 

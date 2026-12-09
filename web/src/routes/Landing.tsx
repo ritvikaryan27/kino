@@ -26,7 +26,7 @@ export default function Landing() {
       <div className="nj-beams" aria-hidden="true" />
       <div className="nj-land-wrap">
         <nav aria-label="Primary" className="glass cap nj-land-nav">
-          <Link to="/" className="nj-logo"><Logo /><span style={{ fontSize: 21 }}>Nightjar</span></Link>
+          <Link to="/" className="nj-logo"><Logo /><span style={{ fontSize: 21 }}>Kino</span></Link>
           <Link to={host ? '/host/library' : '/host'} className="g-btn">
             <IconLock size={16} /> {host ? 'Open library' : 'Host sign in'}
           </Link>

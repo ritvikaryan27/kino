@@ -1,4 +1,4 @@
-// Nightjar Worker: router. Lanes fill in the modules; keep this file thin.
+// Kino Worker: router. Lanes fill in the modules; keep this file thin.
 import { err, type Env } from './env';
 import { handleAuth, isHost } from './auth';
 import { handleLibrary, handleStream, handleSubs } from './drive';

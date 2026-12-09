@@ -24,7 +24,7 @@ const REACT: Record<string, { name: SoundName; volume: number; rate?: number }> 
   nj_heart: { name: 'chime', volume: 0.4 },
   popcorn: { name: 'popcorn', volume: 0.5 },
 }
-/** play the sound for a reaction that just arrived (kind = resolved Nightjar emoji id, 'popcorn' or 'gif') */
+/** play the sound for a reaction that just arrived (kind = resolved Kino emoji id, 'popcorn' or 'gif') */
 export function playReaction(kind: string, opts: { quiet?: boolean } = {}) {
   const now = performance.now()
   while (recentReacts.length && now - recentReacts[0] > 1000) recentReacts.shift()

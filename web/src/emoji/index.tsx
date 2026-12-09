@@ -1,6 +1,6 @@
-// Nightjar Pack — our own 24 emoji as inline SVG components, the :name: chat renderer and the picker grid.
+// Kino Pack — our own 24 emoji as inline SVG components, the :name: chat renderer and the picker grid.
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { ANIMATED_EMOJI, EMOJI_TOKEN_RE, NIGHTJAR_EMOJI } from '../../../shared/emoji'
+import { ANIMATED_EMOJI, EMOJI_TOKEN_RE, KINO_EMOJI } from '../../../shared/emoji'
 import { ART, MOTION } from './art'
 import './emoji.css'
 
@@ -17,7 +17,7 @@ export const EMOJI_ALIASES: Record<string, string> = {
   laugh: 'nj_lol', fire: 'fire_scene', shock: 'no_way', heart: 'nj_heart', popcorn: 'popcorn_spill',
 }
 
-export const EMOJI: { id: string; label: string; animated: boolean }[] = NIGHTJAR_EMOJI.map((id) => ({
+export const EMOJI: { id: string; label: string; animated: boolean }[] = KINO_EMOJI.map((id) => ({
   id,
   label: LABELS[id] || id,
   animated: ANIMATED_EMOJI.includes(id),
@@ -30,7 +30,7 @@ export function resolveEmoji(id: string): string | null {
   return a && ART[a] ? a : null
 }
 
-/** one Nightjar emoji as inline SVG */
+/** one Kino emoji as inline SVG */
 export function Emoji({ id, size = 28, animate = false }: { id: string; size?: number; animate?: boolean }) {
   const rid = resolveEmoji(id)
   if (!rid) return <span className="nj-emo-missing" style={{ fontSize: Math.max(10, size * 0.45) }}>:{id}:</span>
@@ -78,7 +78,7 @@ export function renderEmojiText(text: string, size = 22): { nodes: ReactNode[]; 
   return { nodes, jumbo }
 }
 
-/** the 6×4 Nightjar Pack grid with hover/focus tooltips */
+/** the 6×4 Kino Pack grid with hover/focus tooltips */
 export function EmojiGrid({ onPick, size = 40 }: { onPick: (id: string) => void; size?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -91,7 +91,7 @@ export function EmojiGrid({ onPick, size = 40 }: { onPick: (id: string) => void;
     btns[Math.min(btns.length - 1, Math.max(0, i + step))]?.focus()
   }
   return (
-    <div className="nj-emo-grid" ref={ref} role="group" aria-label="Nightjar Pack" onKeyDown={onKey}>
+    <div className="nj-emo-grid" ref={ref} role="group" aria-label="Kino Pack" onKeyDown={onKey}>
       {EMOJI.map((e) => (
         <button
           key={e.id}

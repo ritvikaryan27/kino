@@ -84,7 +84,7 @@ export function ReactionTray({ tab, onTab, roomCode, onEmoji, onGif, onClose }: 
                   <button key={id} type="button" className="nj-ej" aria-label={`:${id}:`} data-tip={`:${id}:`} onClick={() => pickEmoji(id)}><Emoji id={id} size={28} /></button>
                 ))}
               </div>
-              <div className="nj-tray-label">Nightjar pack</div>
+              <div className="nj-tray-label">Kino pack</div>
             </>
           )}
           <div className="nj-tray-grid" role="group" aria-label="All emoji">

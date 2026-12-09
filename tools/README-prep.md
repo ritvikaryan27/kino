@@ -1,8 +1,8 @@
 # Prep helper ("Make it playable")
 
 Browsers can't play Dolby/DTS audio (AC3, E-AC3, DTS, TrueHD). The helper runs on the host's Mac,
-takes jobs from the Nightjar queue and makes one AAC stereo sidecar **per audio language**,
-`<fileId>.<lang>.m4a` (`eng`, `hin`, `tam`, `tel`, `fre`, …), in the shared-drive folder **Nightjar Ready**
+takes jobs from the Kino queue and makes one AAC stereo sidecar **per audio language**,
+`<fileId>.<lang>.m4a` (`eng`, `hin`, `tam`, `tel`, `fre`, …), in the shared-drive folder **Kino Ready**
 (created if missing). All languages come out of one ffmpeg pass, so the movie is downloaded once. The
 player plays the original video muted plus the sidecar each viewer picks. Older `<fileId>.en.m4a` files
 still count as English.
@@ -17,7 +17,7 @@ node tools/prep.mjs
 ```
 
 Config comes from `tools/prep.env` (or `--env <file>`), then environment variables:
-`NIGHTJAR_URL`, `PREP_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`,
+`KINO_URL`, `PREP_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`,
 `DRIVE_ID` (optional), `PREP_HOST` (optional, shown in the queue page).
 
 Options: `--dev-vars .dev.vars` (load the Worker's local secrets), `--url http://localhost:8787`,
@@ -27,8 +27,8 @@ ignores these, delete them afterwards), `--once`
 
 Ctrl-C puts the running job back in the queue. Cancelling a job on the queue page stops the helper
 at its next progress update. To keep it running in the background, copy
-`tools/com.nightjar.prep.plist` to `~/Library/LaunchAgents/`, fix the paths, then
-`launchctl load ~/Library/LaunchAgents/com.nightjar.prep.plist`.
+`tools/com.kino.prep.plist` to `~/Library/LaunchAgents/`, fix the paths, then
+`launchctl load ~/Library/LaunchAgents/com.kino.prep.plist`.
 
 ## How long it takes
 

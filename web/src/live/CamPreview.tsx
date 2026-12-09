@@ -43,7 +43,7 @@ export default function CamPreview({ name, color, size = 320, onChange }: CamPre
       })
       .catch((e) => {
         if (cancelled) return
-        console.warn('[nightjar] camera preview unavailable:', e)
+        console.warn('[kino] camera preview unavailable:', e)
         setStatus(e?.name === 'NotAllowedError' ? 'denied' : 'none')
         setCam(false)
       })

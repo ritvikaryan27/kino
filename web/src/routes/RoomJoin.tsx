@@ -17,7 +17,7 @@ export default function RoomJoin({ code, info, onJoin }: { code: string; info: R
     <div className="nj-page tint-warm">
       <header className="nj-topbar">
         <div className="nj-wrap nj-topbar-in" style={{ maxWidth: 960, justifyContent: 'space-between' }}>
-        <span className="nj-logo"><Logo /><span>Nightjar</span></span>
+        <span className="nj-logo"><Logo /><span>Kino</span></span>
         <span className="nj-muted" style={{ fontSize: 15 }}>Room <span className="nj-display" style={{ color: 'var(--text)', fontWeight: 800, letterSpacing: '0.04em' }}>{code}</span></span>
         </div>
       </header>

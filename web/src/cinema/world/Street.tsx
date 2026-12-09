@@ -1,4 +1,4 @@
-// The night street + NIGHTJAR facade: marquee with chasing bulbs, letterboard, coral neon, posters, sliding glass doors.
+// The night street + KINO facade: marquee with chasing bulbs, letterboard, coral neon, posters, sliding glass doors.
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -60,9 +60,9 @@ function Neon() {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = C.coral
-    ctx.fillText('NIGHTJAR', w / 2, h / 2 + 6)
+    ctx.fillText('KINO', w / 2, h / 2 + 6)
     ctx.shadowBlur = 0
-    ctx.strokeText('NIGHTJAR', w / 2, h / 2 + 6)
+    ctx.strokeText('KINO', w / 2, h / 2 + 6)
   }, [])
   const material = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }), [tex])
   const light = useRef<THREE.PointLight>(null)
@@ -172,7 +172,7 @@ export function Street({ movieTitle, roomCode, open, low }: { movieTitle: string
     fitText(ctx, `TONIGHT  ·  ROOM ${roomCode || '----'}`, w / 2, h * 0.8, w * 0.9, 34, 800)
   }, [title, roomCode])
   const posterA = useCanvasTex(256, 384, (ctx, w, h) => drawPoster(ctx, w, h, title, `ROOM ${roomCode}`, 'coral'), [title, roomCode])
-  const posterB = useCanvasTex(256, 384, (ctx, w, h) => drawPoster(ctx, w, h, 'Coming soon', 'NIGHTJAR', 'mint'), [])
+  const posterB = useCanvasTex(256, 384, (ctx, w, h) => drawPoster(ctx, w, h, 'Coming soon', 'KINO', 'mint'), [])
 
   const halfGap = DOOR_W / 2
   return (

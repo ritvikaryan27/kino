@@ -59,7 +59,7 @@ export default function TopBar({ search, onSearch, prepCount }: TopBarProps) {
   return (
     <header className="nj-topbar">
       <div className="nj-wrap nj-topbar-in">
-        <Link to="/host/library" className="nj-logo"><Logo /><span>Nightjar</span></Link>
+        <Link to="/host/library" className="nj-logo"><Logo /><span>Kino</span></Link>
         <nav aria-label="Host" className="nj-tabs">
           {tab('/host/library', 'Library')}
           {tab('/host/plan', 'Plan')}

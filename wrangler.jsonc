@@ -24,7 +24,7 @@
   "vars": {
     "DRIVE_ID": "0AL5QrgulXaTeUk9PVA",
     "LIBRARY_FOLDER": "TorrANT Library",
-    "READY_FOLDER": "Nightjar Ready"
+    "READY_FOLDER": "Kino Ready"
   },
   "workers_dev": true,
   "observability": { "enabled": true }

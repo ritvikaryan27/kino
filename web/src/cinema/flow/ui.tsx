@@ -98,7 +98,7 @@ export function TicketPanel({ code, title, onPrinted, onClose }: { code: string;
       </button>
       {printing && (
         <div className="njf-ticket njf-ticket-fly">
-          <div><small>NIGHTJAR · HALL 1</small><strong>{title || 'Movie night'}</strong></div>
+          <div><small>KINO · HALL 1</small><strong>{title || 'Movie night'}</strong></div>
           <div className="njf-ticket-code">{code}</div>
         </div>
       )}

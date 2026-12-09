@@ -81,12 +81,12 @@ export default function PrepQueue() {
 
         <section className="nj-card nj-pq-explain" aria-label="How this works">
           <span className="nj-err-icon amber" aria-hidden="true"><IconWave size={22} /></span>
-          <p>Most HL Cloud files carry Dolby or DTS audio that browsers can't play. Nightjar adds an English AAC audio track <span className="nj-muted">(≈150 MB)</span> next to the original file — the video is never touched.</p>
+          <p>Most HL Cloud files carry Dolby or DTS audio that browsers can't play. Kino adds an English AAC audio track <span className="nj-muted">(≈150 MB)</span> next to the original file — the video is never touched.</p>
         </section>
 
         {error && !data ? (
           <div className="nj-center">
-            <ErrorCard kind="offline" context="Loading the queue" title="Can't reach Nightjar" body="We'll keep trying every 2 seconds.">
+            <ErrorCard kind="offline" context="Loading the queue" title="Can't reach Kino" body="We'll keep trying every 2 seconds.">
               <button type="button" className="nj-btn" onClick={load}>Retry now</button>
             </ErrorCard>
           </div>
@@ -162,14 +162,14 @@ export default function PrepQueue() {
                 </p>
                 {helper && !helper.online && (
                   <>
-                    <p className="nj-muted" style={{ fontSize: 14, lineHeight: 1.5, margin: '12px 0 8px' }}>Jobs wait here until the helper is running. In the Nightjar folder on your Mac, run:</p>
+                    <p className="nj-muted" style={{ fontSize: 14, lineHeight: 1.5, margin: '12px 0 8px' }}>Jobs wait here until the helper is running. In the Kino folder on your Mac, run:</p>
                     <code className="nj-code">node tools/prep.mjs</code>
                   </>
                 )}
                 <ol className="nj-steps">
                   <li>Downloads the file from HL Cloud once</li>
                   <li>Makes an English AAC track with ffmpeg</li>
-                  <li>Uploads it to "Nightjar Ready" next to the original</li>
+                  <li>Uploads it to "Kino Ready" next to the original</li>
                 </ol>
               </section>
             </aside>

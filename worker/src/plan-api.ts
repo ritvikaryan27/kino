@@ -164,11 +164,11 @@ export function nightIcs(n: Night, origin: string, now: number): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Nightjar//Movie night//EN',
+    'PRODID:-//Kino//Movie night//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${n.id}@nightjar`,
+    `UID:${n.id}@kino`,
     `DTSTAMP:${icsDate(now)}`,
     `DTSTART:${icsDate(n.startsAt)}`,
     `DTEND:${icsDate(n.startsAt + EVENT_MS)}`,
@@ -209,7 +209,7 @@ export function metaTags(n: Night, origin: string): string {
     ['property', 'og:description', desc],
     ['property', 'og:type', 'website'],
     ['property', 'og:url', url],
-    ['property', 'og:site_name', 'Nightjar'],
+    ['property', 'og:site_name', 'Kino'],
     ['name', 'twitter:card', 'summary'],
     ['name', 'twitter:title', title],
     ['name', 'twitter:description', desc],
@@ -302,7 +302,7 @@ export async function handleNights(req: Request, env: Env): Promise<Response> {
     return new Response(nightIcs(n, publicOrigin(url), now), {
       headers: {
         'content-type': 'text/calendar; charset=utf-8',
-        'content-disposition': `attachment; filename="nightjar-${id.toLowerCase()}.ics"`,
+        'content-disposition': `attachment; filename="kino-${id.toLowerCase()}.ics"`,
         'cache-control': 'no-store',
       },
     });
@@ -356,7 +356,7 @@ export async function handleNightPage(req: Request, env: Env): Promise<Response>
   }
   if (!n) return index;
   const tags = metaTags(n, publicOrigin(url));
-  const pageTitle = escHtml(`${n.title} · Nightjar`);
+  const pageTitle = escHtml(`${n.title} · Kino`);
   const out = new HTMLRewriter()
     .on('title', { element(e) { e.setInnerContent(pageTitle, { html: true }); } })
     .on('head', { element(e) { e.append(tags, { html: true }); } })

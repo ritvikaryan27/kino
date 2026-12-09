@@ -1,4 +1,4 @@
-// Nightjar Pack art — the 24 original emoji (ported from the approved REmojiPack mockup).
+// Kino Pack art — the 24 original emoji (ported from the approved REmojiPack mockup).
 // Generated once from the mockup SVG; viewBox 0 0 96 96, 3px #1A1426 outline, flat fill, one highlight.
 import type { ReactElement } from 'react'
 

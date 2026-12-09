@@ -46,7 +46,7 @@ export function ErrorPage(props: ErrorCardProps) {
     <div className="nj-page">
       <header className="nj-topbar">
         <div className="nj-wrap nj-topbar-in" style={{ maxWidth: 1120 }}>
-          <Link to="/" className="nj-logo" aria-label="Nightjar home"><Logo /><span>Nightjar</span></Link>
+          <Link to="/" className="nj-logo" aria-label="Kino home"><Logo /><span>Kino</span></Link>
         </div>
       </header>
       <main className="nj-center"><div className="g-fade" style={{ width: '100%', display: 'flex', justifyContent: 'center' }}><ErrorCard asPage {...props} /></div></main>

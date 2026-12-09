@@ -53,7 +53,7 @@ describe('GIFs', () => {
     ]) expect(validGif(bad), JSON.stringify(bad)).toBe(false);
   });
 
-  it('react: Nightjar ids, legacy kinds and gif are accepted; others rejected', () => {
+  it('react: Kino ids, legacy kinds and gif are accepted; others rejected', () => {
     expect(parseClientMsg('{"t":"react","kind":"nj_lol"}')).toEqual({ t: 'react', kind: 'nj_lol' });
     expect(parseClientMsg('{"t":"react","kind":"popcorn"}')).toEqual({ t: 'react', kind: 'popcorn' });
     expect(parseClientMsg('{"t":"react","kind":"laugh"}')).toEqual({ t: 'react', kind: 'laugh' });

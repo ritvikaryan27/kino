@@ -1,4 +1,4 @@
-// Glass room chat (RChatGlass): messages with movie time, Nightjar emoji (:name:), GIFs, system lines.
+// Glass room chat (RChatGlass): messages with movie time, Kino emoji (:name:), GIFs, system lines.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { ChatMsg, GifRef, RoomEvent } from '../../../shared/protocol'
 import type { RoomConn } from '../sync/useRoom'
@@ -273,7 +273,7 @@ export default function ChatPanel({ room, open, onClose, variant = 'drawer' }: C
         <div className="njc-pop njc-ac">
           <div className="njc-pop-head">
             <span>EMOJI MATCHING <code>:{tok!.query}</code></span>
-            <span>Nightjar Pack</span>
+            <span>Kino Pack</span>
           </div>
           <ul role="listbox" id="njc-emoji-list" aria-label="Emoji suggestions">
             {matches.map((m, i) => (
@@ -297,8 +297,8 @@ export default function ChatPanel({ room, open, onClose, variant = 'drawer' }: C
       )}
 
       {pop === 'emoji' && (
-        <div className="njc-pop njc-emo-pop" role="dialog" aria-label="Nightjar emoji">
-          <div className="njc-pop-head"><span>NIGHTJAR PACK</span><span>click to add</span></div>
+        <div className="njc-pop njc-emo-pop" role="dialog" aria-label="Kino emoji">
+          <div className="njc-pop-head"><span>KINO PACK</span><span>click to add</span></div>
           <EmojiGrid onPick={(id) => { insertToken(id); setPop(null) }} size={36} />
         </div>
       )}

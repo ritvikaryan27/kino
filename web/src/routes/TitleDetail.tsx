@@ -325,7 +325,7 @@ export default function TitleDetail() {
                   <IconAlert size={20} />
                   <div>
                     <p><strong>Browsers can't play this {isShow ? 'episode' : 'movie'}'s Dolby/DTS audio.</strong></p>
-                    <p>Nightjar adds an English AAC track next to it — the video isn't touched. Time ≈ downloading the file once on the host's Mac{size ? <> (about <strong>{fmtEta(prepSeconds(size)).replace('≈', '')}</strong> for {fmtBytes(size)} at 50 Mbit/s)</> : null}.</p>
+                    <p>Kino adds an English AAC track next to it — the video isn't touched. Time ≈ downloading the file once on the host's Mac{size ? <> (about <strong>{fmtEta(prepSeconds(size)).replace('≈', '')}</strong> for {fmtBytes(size)} at 50 Mbit/s)</> : null}.</p>
                   </div>
                 </div>
                 <button type="button" className="g-primary" style={{ width: '100%', marginTop: 16, minHeight: 60, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20 }} disabled={!!busy} onClick={makePlayable}>
@@ -337,7 +337,7 @@ export default function TitleDetail() {
               </>
             ) : (
               <p className="nj-muted" style={{ marginTop: 20 }}>
-                Nightjar hasn't checked this file's audio yet.{' '}
+                Kino hasn't checked this file's audio yet.{' '}
                 <button type="button" className="nj-link" disabled={!!busy} onClick={() => startRoom(true)}>Try a room anyway</button>
               </p>
             )}

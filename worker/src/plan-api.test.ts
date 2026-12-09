@@ -122,13 +122,13 @@ describe('rsvp', () => {
 
 describe('ics', () => {
   it('is a 3 h VEVENT with the night URL', () => {
-    const ics = nightIcs(night({ title: 'Fri; night, yes' }), 'https://nightjar.sidhyarth.com', NOW);
+    const ics = nightIcs(night({ title: 'Fri; night, yes' }), 'https://kino.example.com', NOW);
     expect(ics).toContain('BEGIN:VCALENDAR\r\n');
     expect(ics).toContain('DTSTART:20261211T160000Z');
     expect(ics).toContain('DTEND:20261211T190000Z');
     expect(ics).toContain('SUMMARY:Fri\\; night\\, yes');
-    expect(ics).toContain('URL:https://nightjar.sidhyarth.com/n/FRIDAY-OWL');
-    expect(ics).toContain('UID:FRIDAY-OWL@nightjar');
+    expect(ics).toContain('URL:https://kino.example.com/n/FRIDAY-OWL');
+    expect(ics).toContain('UID:FRIDAY-OWL@kino');
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
     for (const line of ics.split('\r\n')) expect(line.length).toBeLessThanOrEqual(75);
   });
