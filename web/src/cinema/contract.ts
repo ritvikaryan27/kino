@@ -6,14 +6,14 @@ export interface Identity { name: string; color: string; avatar: string }
 
 /** 8 low-poly characters (models chosen by the flow lane from the CC0 packs) */
 export const AVATARS: { id: string; label: string }[] = [
-  { id: 'a1', label: 'Coral hoodie' },
-  { id: 'a2', label: 'Denim + cap' },
-  { id: 'a3', label: 'Yellow dress' },
-  { id: 'a4', label: 'Green bomber' },
-  { id: 'a5', label: 'Purple puffer' },
-  { id: 'a6', label: 'White tee' },
-  { id: 'a7', label: 'Teal coat' },
-  { id: 'a8', label: 'Orange overalls' },
+  { id: 'a1', label: 'Black cap' },
+  { id: 'a2', label: 'Black tee' },
+  { id: 'a3', label: 'Glasses + denim' },
+  { id: 'a4', label: 'Twin tails' },
+  { id: 'a5', label: 'Headphones' },
+  { id: 'a6', label: 'Coder + coffee' },
+  { id: 'a7', label: 'Lace-up hoodie' },
+  { id: 'a8', label: 'Track jacket' },
 ]
 
 export interface Vec { x: number; z: number; ry?: number }

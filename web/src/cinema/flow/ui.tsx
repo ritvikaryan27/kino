@@ -6,32 +6,10 @@ import type { Identity } from '../contract'
 import { COLORS, LOOKS, SNACKS, initials } from './looks'
 import { sfx } from '../../sound'
 
-/** tiny flat SVG portrait of a look (for picker cards) */
+/** the character's sprite, for picker cards */
 export function Portrait({ avatar, size = 56 }: { avatar: string; size?: number }) {
   const l = LOOKS[avatar] ?? LOOKS.a1
-  return (
-    <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden>
-      <rect x="14" y="34" width="28" height="22" rx="7" fill={l.top} />
-      {l.straps && <rect x="19" y="40" width="18" height="16" fill={l.straps} />}
-      <rect x="16" y="11" width="24" height="24" rx="7" fill={l.skin} />
-      {l.hair === 'hijab' ? (
-        <path d="M13 22 Q13 6 28 6 Q43 6 43 22 L43 40 L37 40 L37 18 L19 18 L19 40 L13 40 Z" fill={l.hairColor} />
-      ) : l.hair === 'cap' ? (
-        <><rect x="15" y="8" width="26" height="8" rx="4" fill={l.hairColor} /><rect x="22" y="14" width="22" height="3" rx="1.5" fill={l.hairColor} /></>
-      ) : l.hair === 'bob' ? (
-        <path d="M14 26 L14 16 Q14 8 28 8 Q42 8 42 16 L42 26 L38 26 L38 15 L18 15 L18 26 Z" fill={l.hairColor} />
-      ) : l.hair === 'curly' ? (
-        <g fill={l.hairColor}><circle cx="19" cy="12" r="6" /><circle cx="28" cy="9" r="6.5" /><circle cx="37" cy="12" r="6" /></g>
-      ) : l.hair === 'buzz' ? (
-        <rect x="16" y="10" width="24" height="4" rx="2" fill={l.hairColor} />
-      ) : (
-        <rect x="15" y="9" width="26" height="7" rx="3.5" fill={l.hairColor} />
-      )}
-      <rect x="22" y="21" width="3" height="4" rx="1" fill="#14101c" />
-      <rect x="31" y="21" width="3" height="4" rx="1" fill="#14101c" />
-      {l.glasses && <g fill="none" stroke="#111" strokeWidth="1.5"><circle cx="23.5" cy="23" r="3.6" /><circle cx="32.5" cy="23" r="3.6" /></g>}
-    </svg>
-  )
+  return <img className="njf-portrait" src={l.sprite.url} alt="" width={size} height={size} draggable={false} aria-hidden />
 }
 
 export function Picker({ initial, onPreview, onDone }: {

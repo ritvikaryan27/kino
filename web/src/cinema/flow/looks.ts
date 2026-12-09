@@ -1,8 +1,35 @@
-// The 8 procedural low-poly looks (chunky rounded boxes + capsules, matching the approved SVG mockups).
+// The 8 characters: pixel-art sprites (billboards in 3D, portraits in the picker).
+// The colour fields stay as a palette for anything that still wants a flat swatch.
 import type { SnackId } from '../../../../shared/protocol'
+import s1 from './chars/a1.png'
+import s2 from './chars/a2.png'
+import s3 from './chars/a3.png'
+import s4 from './chars/a4.png'
+import s5 from './chars/a5.png'
+import s6 from './chars/a6.png'
+import s7 from './chars/a7.png'
+import s8 from './chars/a8.png'
+
+export interface Sprite {
+  url: string
+  /** width / height of the png (all are 512 px tall, feet on the bottom edge) */
+  aspect: number
+}
+
+export const SPRITES: Record<string, Sprite> = {
+  a1: { url: s1, aspect: 286 / 512 },
+  a2: { url: s2, aspect: 263 / 512 },
+  a3: { url: s3, aspect: 257 / 512 },
+  a4: { url: s4, aspect: 341 / 512 },
+  a5: { url: s5, aspect: 263 / 512 },
+  a6: { url: s6, aspect: 330 / 512 },
+  a7: { url: s7, aspect: 275 / 512 },
+  a8: { url: s8, aspect: 280 / 512 },
+}
 
 export type Hair = 'curly' | 'cap' | 'braid' | 'short' | 'bob' | 'buzz' | 'hijab' | 'ginger'
 export interface Look {
+  sprite: Sprite
   skin: string
   top: string
   bottom: string
@@ -18,14 +45,14 @@ export interface Look {
 }
 
 export const LOOKS: Record<string, Look> = {
-  a1: { skin: '#8d5a3b', top: '#ff6b5a', bottom: '#2b2a3a', shoes: '#f3efe8', hair: 'curly', hairColor: '#17131a', hood: true },
-  a2: { skin: '#5a3825', top: '#4a6fa5', bottom: '#2a3550', shoes: '#1c1c22', hair: 'cap', hairColor: '#1f2d4d' },
-  a3: { skin: '#c68b5e', top: '#ffc94a', bottom: '#c68b5e', shoes: '#7a3b2a', hair: 'braid', hairColor: '#3a2414', skirt: '#ffc94a' },
-  a4: { skin: '#d9a877', top: '#3f7d4e', bottom: '#2a2a2e', shoes: '#e9e4da', hair: 'short', hairColor: '#4a3020', glasses: true },
-  a5: { skin: '#f3cfb3', top: '#8a5cf6', bottom: '#2e2840', shoes: '#f3efe8', hair: 'bob', hairColor: '#ff8fc8', puffer: true },
-  a6: { skin: '#4a2e1f', top: '#f3f3f3', bottom: '#3a3f4a', shoes: '#1c1c22', hair: 'buzz', hairColor: '#141414' },
-  a7: { skin: '#b07a52', top: '#1f6f68', bottom: '#28303a', shoes: '#1c1c22', hair: 'hijab', hairColor: '#2aa59a', skirt: '#1f6f68' },
-  a8: { skin: '#f6dcc8', top: '#f6f2ea', bottom: '#ff8a3d', shoes: '#5a3a2a', hair: 'ginger', hairColor: '#c8511f', straps: '#ff8a3d' },
+  a1: { sprite: SPRITES.a1, skin: '#f6dcd6', top: '#1c1a20', bottom: '#1c1a20', shoes: '#141218', hair: 'cap', hairColor: '#17131a' },
+  a2: { sprite: SPRITES.a2, skin: '#f6dcc8', top: '#1c1c22', bottom: '#3b4f86', shoes: '#a88a64', hair: 'short', hairColor: '#3a3236' },
+  a3: { sprite: SPRITES.a3, skin: '#f6dcc8', top: '#1a2440', bottom: '#2f5a7a', shoes: '#1c1c22', hair: 'short', hairColor: '#3a3236', glasses: true },
+  a4: { sprite: SPRITES.a4, skin: '#f8dcd8', top: '#2f2e33', bottom: '#f4c6d0', shoes: '#f2a8b8', hair: 'bob', hairColor: '#1c2a4a' },
+  a5: { sprite: SPRITES.a5, skin: '#f6dcd6', top: '#1f2a28', bottom: '#1c1c22', shoes: '#141218', hair: 'short', hairColor: '#2e2628' },
+  a6: { sprite: SPRITES.a6, skin: '#a8714a', top: '#f1ece0', bottom: '#5f86b5', shoes: '#f3f3f3', hair: 'braid', hairColor: '#1c1a20' },
+  a7: { sprite: SPRITES.a7, skin: '#f6dcc8', top: '#1c1a20', bottom: '#f3f3f3', shoes: '#141218', hair: 'curly', hairColor: '#241c1a', skirt: '#f3f3f3' },
+  a8: { sprite: SPRITES.a8, skin: '#6e4630', top: '#1c1a20', bottom: '#1c1a20', shoes: '#f3f3f3', hair: 'curly', hairColor: '#3a3438', hood: true },
 }
 export const lookFor = (avatar: string | undefined | null): Look => LOOKS[avatar ?? ''] ?? LOOKS.a1
 

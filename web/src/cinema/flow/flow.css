@@ -36,6 +36,8 @@
 .njf-avatars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .njf-avatars button { aspect-ratio: 1; border-radius: 12px; border: 2px solid transparent; background: rgba(255,255,255,.06); cursor: pointer; padding: 0; display: grid; place-items: center; overflow: hidden; }
 .njf-avatars button svg { width: 100%; height: 100%; }
+.njf-portrait { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; padding: 4px 2px 0; box-sizing: border-box; transition: transform .18s ease; }
+.njf-avatars button:hover .njf-portrait, .njf-avatars button.on .njf-portrait { transform: translateY(-2px) scale(1.06); }
 .njf-avatars button.on { border-color: var(--coral, #FF6B5A); background: rgba(255,107,90,.16); }
 .njf-colors { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .njf-colors button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(0,0,0,.3); cursor: pointer; }
